@@ -11,7 +11,7 @@ import Dashboard from '@/pages/dashboard';
 import QuickFacts from '@/pages/quick-facts';
 import Planner from '@/pages/planner';
 import Tuition from '@/pages/tuition';
-import Llp from '@/pages/llp';
+import WithdrawalPlanner from '@/pages/withdrawal-planner';
 
 const queryClient = new QueryClient();
 
@@ -24,7 +24,7 @@ function Router() {
           <Route path="/quick-facts" component={QuickFacts} />
           <Route path="/planner" component={Planner} />
           <Route path="/tuition" component={Tuition} />
-          <Route path="/llp" component={Llp} />
+          <Route path="/withdrawals" component={WithdrawalPlanner} />
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>

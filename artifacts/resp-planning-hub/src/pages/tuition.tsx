@@ -4,16 +4,16 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Link } from 'wouter';
 
 const provincialData = [
-  { province: "Nova Scotia", min: 9500, max: 9800, label: "$9,500 - $9,800" },
-  { province: "Saskatchewan", min: 9200, max: 9500, label: "$9,200 - $9,500" },
-  { province: "Ontario", min: 8200, max: 8500, label: "$8,200 - $8,500" },
-  { province: "Alberta", min: 7900, max: 8300, label: "$7,900 - $8,300" },
-  { province: "New Brunswick", min: 7800, max: 8200, label: "$7,800 - $8,200" },
-  { province: "Prince Edward Island", min: 7200, max: 7600, label: "$7,200 - $7,600" },
-  { province: "British Columbia", min: 6800, max: 7200, label: "$6,800 - $7,200" },
-  { province: "Manitoba", min: 5500, max: 5800, label: "$5,500 - $5,800" },
-  { province: "Newfoundland & Labrador", min: 3500, max: 4200, label: "$3,500 - $4,200" },
-  { province: "Quebec", min: 3100, max: 9000, label: "$3,100 (In) / $9,000+ (Out)" },
+  { province: "Nova Scotia", min: 9500, max: 9800, label: "$9,500 - $9,800", factor: "Highest provincial average in this dataset; out-of-province Canadians may pay a higher baseline rate." },
+  { province: "Saskatchewan", min: 9200, max: 9500, label: "$9,200 - $9,500", factor: "Higher costs are concentrated in professional and STEM programs." },
+  { province: "Ontario", min: 8200, max: 8500, label: "$8,200 - $8,500", factor: "In-province domestic tuition has been subject to a multi-year freeze." },
+  { province: "Alberta", min: 7900, max: 8300, label: "$7,900 - $8,300", factor: "Recent annual increases have been capped in relation to CPI inflation." },
+  { province: "New Brunswick", min: 7800, max: 8200, label: "$7,800 - $8,200", factor: "Comprehensive institutions have generally applied moderate annual increases." },
+  { province: "Prince Edward Island", min: 7200, max: 7600, label: "$7,200 - $7,600", factor: "University-wide bursary offsets may reduce costs for eligible local residents." },
+  { province: "British Columbia", min: 6800, max: 7200, label: "$6,800 - $7,200", factor: "Provincial policy generally restricts domestic tuition increases to about 2% annually." },
+  { province: "Manitoba", min: 5500, max: 5800, label: "$5,500 - $5,800", factor: "Provincial caps contribute to averages that are among the lowest in Western Canada." },
+  { province: "Newfoundland & Labrador", min: 3500, max: 4200, label: "$3,500 - $4,200", factor: "Tuition has historically been heavily subsidized, although restructuring has increased some out-of-province costs." },
+  { province: "Quebec", min: 3100, max: 9000, label: "$3,100 in-province / $9,000+ out-of-province", factor: "Quebec residents receive substantial subsidies; other Canadian students generally pay higher rates." },
 ];
 
 const SCALE_MAX = 10000;
@@ -22,7 +22,7 @@ export default function Tuition() {
   return (
     <div className="max-w-4xl mx-auto space-y-12 pb-16 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <header className="space-y-4">
-        <h1 className="text-3xl md:text-4xl font-bold text-foreground">Tuition Costs & Planning</h1>
+        <h1 className="text-3xl md:text-4xl font-bold text-foreground">Provincial Tuition Comparison</h1>
         <p className="text-lg text-muted-foreground max-w-2xl">
           Understanding the real cost of post-secondary education and how inflation impacts your savings goals over time.
         </p>
@@ -99,28 +99,33 @@ export default function Tuition() {
              Arranged highest to lowest based on provincial averages
           </div>
           <CardContent className="p-0">
-            <div className="p-4 sm:p-6 space-y-1">
+            <div className="p-4 sm:p-6">
               {provincialData.map((d) => (
-                <div key={d.province} className="flex flex-col sm:flex-row sm:items-center py-2.5 border-b last:border-0 border-border/40 gap-1.5 sm:gap-4 group">
-                  <div className="w-full sm:w-1/3 flex justify-between sm:justify-end sm:text-right items-center">
-                    <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{d.province}</span>
-                    <span className="text-sm font-medium text-foreground sm:hidden">{d.label}</span>
+                <div key={d.province} className="grid grid-cols-1 sm:grid-cols-[minmax(150px,1fr)_minmax(0,2fr)] py-4 border-b last:border-0 border-border/50 gap-2 sm:gap-x-5 group">
+                  <div className="flex justify-between sm:justify-end sm:text-right items-start gap-3">
+                    <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">{d.province}</span>
+                    <span className="text-sm font-semibold text-foreground sm:hidden text-right">{d.label}</span>
                   </div>
-                  <div className="w-full sm:w-2/3 flex items-center gap-4">
-                    <div className="flex-1 relative h-3 bg-muted rounded-full overflow-hidden">
-                      <div 
-                        className={`absolute h-full rounded-full transition-all duration-1000 ${
-                          d.province === 'Quebec' ? 'bg-gradient-to-r from-primary to-primary/30' : 'bg-primary'
-                        }`}
-                        style={{ 
-                          left: `${(d.min / SCALE_MAX) * 100}%`, 
-                          width: `${Math.max(((d.max - d.min) / SCALE_MAX) * 100, 1.5)}%` 
-                        }} 
-                      />
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-4">
+                      <div className="flex-1 relative h-3 bg-muted rounded-full overflow-hidden" aria-hidden="true">
+                        <div 
+                          className={`absolute h-full rounded-full transition-all duration-1000 ${
+                            d.province === 'Quebec' ? 'bg-gradient-to-r from-primary to-primary/30' : 'bg-primary'
+                          }`}
+                          style={{ 
+                            left: `${(d.min / SCALE_MAX) * 100}%`, 
+                            width: `${Math.max(((d.max - d.min) / SCALE_MAX) * 100, 1.5)}%` 
+                          }} 
+                        />
+                      </div>
+                      <span className="hidden sm:inline-block text-sm font-semibold text-foreground w-56 leading-snug">
+                        {d.label}
+                      </span>
                     </div>
-                    <span className="hidden sm:inline-block text-sm font-medium text-foreground w-40 whitespace-nowrap">
-                      {d.label}
-                    </span>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      {d.factor}
+                    </p>
                   </div>
                 </div>
               ))}

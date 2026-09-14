@@ -1,14 +1,19 @@
-import { useState, useMemo } from 'react';
-import { calculateRESP, CalculatorAssumptions, CalculatorResult } from '@/lib/calculator';
+import { useState, useMemo, useEffect } from 'react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
 import { 
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend
-} from 'recharts';
-import { AlertCircle, TrendingUp, DollarSign, Calculator as CalcIcon, Settings, ChevronDown, ChevronUp, Clock3, ShieldCheck, Scale } from 'lucide-react';
+  AlertCircle, TrendingUp, Calculator as CalcIcon, Settings, ChevronDown, ChevronUp, Clock3, ShieldCheck, Scale,
+  User, Users, Plus, Trash2, Copy, AlertTriangle, RefreshCw
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { 
+  HouseholdState, defaultHouseholdState, validateHouseholdState, generateId, 
+  calculateHousehold, defaultBeneficiary, BeneficiaryAllocation, AccountType 
+} from '@/lib/household';
+import { CalculatorAssumptions } from '@/lib/calculator';
 
 // Formatted input wrapper to avoid missing UI components
-function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
-  return <label htmlFor={htmlFor} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-foreground">{children}</label>;
+function Label({ children, htmlFor, className }: { children: React.ReactNode; htmlFor?: string; className?: string }) {
+  return <label htmlFor={htmlFor} className={`text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-foreground ${className || ''}`}>{children}</label>;
 }
 
 function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
@@ -20,211 +25,557 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   );
 }
 
-function Select({ value, onChange, options }: { value: string, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void, options: {value: string, label: string}[] }) {
+function Select({ value, onChange, options, className }: { value: string, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void, options: {value: string, label: string}[], className?: string }) {
   return (
     <select
       value={value}
       onChange={onChange}
-      className="flex h-10 w-full rounded-[10px] border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors"
+      className={`flex h-10 w-full rounded-[10px] border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors ${className || ''}`}
     >
       {options.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
     </select>
   )
 }
 
-const defaultAssumptions: CalculatorAssumptions = {
-  childAge: 0,
-  educationStartAge: 18,
-  currentBalance: 0,
-  contributionAmount: 2500,
-  contributionFrequency: 'annual',
-  expectedReturn: 5,
-  tuitionInflation: 3,
-  currentAnnualCost: 20000,
-  yearsOfStudy: 4,
-  basicCESGRate: 20,
-  annualCESGMax: 500,
-  lifetimeCESGMax: 7200,
-  lifetimeContributionLimit: 50000,
+type ScenarioId = 'steady_monthly' | 'annual_grant' | 'day_one' | 'traditional_maximizer' | 'three_year_level' | 'six_year_level' | 'eight_year_level' | 'fourteen_year_level' | 'custom';
+
+interface ScenarioDef {
+  id: ScenarioId;
+  label: string;
+  summary: string;
+  apply: (prev: BeneficiaryAllocation) => BeneficiaryAllocation;
+}
+
+const levelSchedule = (years: number, total: number) => {
+  const annual = Math.round((total / years) * 100) / 100;
+  const schedule = Array(years - 1).fill(annual);
+  const remainder = Math.round((total - annual * (years - 1)) * 100) / 100;
+  schedule.push(remainder);
+  return schedule;
 };
 
+const scenarios: ScenarioDef[] = [
+  {
+    id: 'steady_monthly',
+    label: 'Steady monthly',
+    summary: '$100/mo recurring',
+    apply: (p) => ({ ...p, activeScenarioId: 'steady_monthly', contributionSchedule: undefined, contributionAmount: 100, contributionFrequency: 'monthly' })
+  },
+  {
+    id: 'annual_grant',
+    label: 'Annual grant target',
+    summary: '$2,500/yr recurring',
+    apply: (p) => ({ ...p, activeScenarioId: 'annual_grant', contributionSchedule: undefined, contributionAmount: 2500, contributionFrequency: 'annual' })
+  },
+  {
+    id: 'day_one',
+    label: 'Day-one funding',
+    summary: '$50k in year one',
+    apply: (p) => ({ ...p, activeScenarioId: 'day_one', contributionSchedule: [50000] })
+  },
+  {
+    id: 'traditional_maximizer',
+    label: 'Traditional maximizer',
+    summary: '$16.5k year one, then $2.5k/yr',
+    apply: (p) => ({ ...p, activeScenarioId: 'traditional_maximizer', contributionSchedule: [16500, ...Array(13).fill(2500), 1000] })
+  },
+  {
+    id: 'three_year_level',
+    label: '3-year level funding',
+    summary: '$50k spread over 3 years',
+    apply: (p) => ({ ...p, activeScenarioId: 'three_year_level', contributionSchedule: levelSchedule(3, 50000) })
+  },
+  {
+    id: 'six_year_level',
+    label: '6-year level funding',
+    summary: '$50k spread over 6 years',
+    apply: (p) => ({ ...p, activeScenarioId: 'six_year_level', contributionSchedule: levelSchedule(6, 50000) })
+  },
+  {
+    id: 'eight_year_level',
+    label: '8-year level funding',
+    summary: '$50k spread over 8 years',
+    apply: (p) => ({ ...p, activeScenarioId: 'eight_year_level', contributionSchedule: levelSchedule(8, 50000) })
+  },
+  {
+    id: 'fourteen_year_level',
+    label: '14-year level funding',
+    summary: '$50k spread over 14 years',
+    apply: (p) => ({ ...p, activeScenarioId: 'fourteen_year_level', contributionSchedule: levelSchedule(14, 50000) })
+  }
+];
+
 export default function Planner() {
-  const [assumptions, setAssumptions] = useState<CalculatorAssumptions>(defaultAssumptions);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [state, setState] = useState<HouseholdState>(defaultHouseholdState);
+  const [activeAccountId, setActiveAccountId] = useState<string>('');
+  const [activeBeneficiaryId, setActiveBeneficiaryId] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const handleNumChange = (field: keyof CalculatorAssumptions) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setAssumptions(prev => ({ ...prev, [field]: parseFloat(e.target.value) || 0 }));
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('resp_household_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const valid = validateHouseholdState(parsed);
+        setState(valid);
+        setActiveAccountId(valid.accounts[0].id);
+        setActiveBeneficiaryId(valid.accounts[0].beneficiaries[0].id);
+      } else {
+        setActiveAccountId(defaultHouseholdState.accounts[0].id);
+        setActiveBeneficiaryId(defaultHouseholdState.accounts[0].beneficiaries[0].id);
+      }
+    } catch (e) {
+      console.error('Failed to parse household state', e);
+      setActiveAccountId(defaultHouseholdState.accounts[0].id);
+      setActiveBeneficiaryId(defaultHouseholdState.accounts[0].beneficiaries[0].id);
+    }
+    setIsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem('resp_household_v1', JSON.stringify(state));
+    }
+  }, [state, isLoaded]);
+
+  const updateHousehold = (updater: (s: HouseholdState) => HouseholdState) => {
+    setState(updater);
   };
 
-  const applyPreset = (type: 'max_cesg' | 'modest' | 'aggressive') => {
-    switch (type) {
-      case 'max_cesg':
-        setAssumptions(prev => ({ ...prev, contributionAmount: 2500, contributionFrequency: 'annual' }));
-        break;
-      case 'modest':
-        setAssumptions(prev => ({ ...prev, contributionAmount: 100, contributionFrequency: 'monthly' }));
-        break;
-      case 'aggressive':
-        setAssumptions(prev => ({ ...prev, contributionAmount: 5000, contributionFrequency: 'annual' }));
-        break;
+  const activeAccount = state.accounts.find(a => a.id === activeAccountId) || state.accounts[0];
+  const activeBeneficiary = activeAccount?.beneficiaries.find(b => b.id === activeBeneficiaryId) || activeAccount?.beneficiaries[0];
+
+  const updateBeneficiary = (updater: (b: BeneficiaryAllocation) => BeneficiaryAllocation) => {
+    if (!activeAccount || !activeBeneficiary) return;
+    updateHousehold(s => ({
+      ...s,
+      accounts: s.accounts.map(acc => 
+        acc.id === activeAccountId 
+          ? {
+              ...acc,
+              beneficiaries: acc.beneficiaries.map(ben => ben.id === activeBeneficiaryId ? updater(ben) : ben)
+            }
+          : acc
+      )
+    }));
+  };
+
+  const handleNumChange = (field: keyof BeneficiaryAllocation) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateBeneficiary(prev => {
+      const next = { ...prev, [field]: parseFloat(e.target.value) || 0 };
+      if (field === 'contributionAmount') {
+        next.activeScenarioId = 'custom';
+        next.contributionSchedule = undefined;
+      }
+      return next;
+    });
+  };
+
+  const handleFreqChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    updateBeneficiary(p => ({ 
+      ...p, 
+      contributionFrequency: e.target.value as 'monthly'|'annual', 
+      contributionSchedule: undefined,
+      activeScenarioId: 'custom'
+    }));
+  };
+
+  const applyScenario = (id: ScenarioId) => {
+    if (id !== 'custom') {
+      const scenario = scenarios.find(s => s.id === id);
+      if (scenario) {
+        updateBeneficiary(scenario.apply);
+      }
+    } else {
+      updateBeneficiary(p => ({ ...p, activeScenarioId: 'custom', contributionSchedule: undefined }));
     }
   };
 
-  const results = useMemo(() => calculateRESP(assumptions), [assumptions]);
+  // State Management Actions
+  const addAccount = (type: AccountType) => {
+    const newAcc = {
+      id: generateId(),
+      name: `New ${type} RESP`,
+      type,
+      beneficiaries: [{ ...defaultBeneficiary, id: generateId(), name: 'Child 1' }]
+    };
+    updateHousehold(s => ({ accounts: [...s.accounts, newAcc] }));
+    setActiveAccountId(newAcc.id);
+    setActiveBeneficiaryId(newAcc.beneficiaries[0].id);
+  };
+
+  const duplicateAccount = (accId: string) => {
+    const acc = state.accounts.find(a => a.id === accId);
+    if (!acc) return;
+    const newAcc = {
+      ...acc,
+      id: generateId(),
+      name: `${acc.name} (Copy)`,
+      beneficiaries: acc.beneficiaries.map(b => ({ ...b, id: generateId() }))
+    };
+    updateHousehold(s => ({ accounts: [...s.accounts, newAcc] }));
+    setActiveAccountId(newAcc.id);
+    setActiveBeneficiaryId(newAcc.beneficiaries[0].id);
+  };
+
+  const removeAccount = (accId: string) => {
+    if (state.accounts.length <= 1) return;
+    updateHousehold(s => {
+      const next = s.accounts.filter(a => a.id !== accId);
+      if (activeAccountId === accId) {
+        setActiveAccountId(next[0].id);
+        setActiveBeneficiaryId(next[0].beneficiaries[0].id);
+      }
+      return { accounts: next };
+    });
+  };
+
+  const addBeneficiary = () => {
+    if (activeAccount.type === 'Individual') return;
+    const newBen = { ...defaultBeneficiary, id: generateId(), name: `Child ${activeAccount.beneficiaries.length + 1}` };
+    updateHousehold(s => ({
+      ...s,
+      accounts: s.accounts.map(a => a.id === activeAccountId ? { ...a, beneficiaries: [...a.beneficiaries, newBen] } : a)
+    }));
+    setActiveBeneficiaryId(newBen.id);
+  };
+
+  const removeBeneficiary = (benId: string) => {
+    if (activeAccount.beneficiaries.length <= 1) return;
+    updateHousehold(s => ({
+      ...s,
+      accounts: s.accounts.map(a => a.id === activeAccountId ? { ...a, beneficiaries: a.beneficiaries.filter(b => b.id !== benId) } : a)
+    }));
+    if (activeBeneficiaryId === benId) {
+      const remaining = activeAccount.beneficiaries.filter(b => b.id !== benId);
+      setActiveBeneficiaryId(remaining[0].id);
+    }
+  };
+
+  const resetHousehold = () => {
+    if (window.confirm("Are you sure you want to reset all accounts and beneficiaries to default?")) {
+      setState(defaultHouseholdState);
+      setActiveAccountId(defaultHouseholdState.accounts[0].id);
+      setActiveBeneficiaryId(defaultHouseholdState.accounts[0].beneficiaries[0].id);
+    }
+  };
 
   const formatCurrency = (val: number) => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(val);
 
-  const chartData = results.projections.map(p => ({
+  // Calculations
+  const householdResults = useMemo(() => calculateHousehold(state), [state]);
+  const activeAccountResult = householdResults.accountResults[activeAccountId];
+  const activeBeneficiaryResult = activeAccountResult?.beneficiaryResults[activeBeneficiaryId];
+
+  // Duplicates Warning
+  const duplicateNames = useMemo(() => {
+    const nameCounts: Record<string, number> = {};
+    for (const acc of state.accounts) {
+      for (const ben of acc.beneficiaries) {
+        const normalized = ben.name.trim().toLowerCase();
+        if (normalized) nameCounts[normalized] = (nameCounts[normalized] || 0) + 1;
+      }
+    }
+    return Object.keys(nameCounts).filter(name => nameCounts[name] > 1);
+  }, [state]);
+
+  const chartData = activeBeneficiaryResult?.projections.map(p => ({
     year: p.year,
     age: p.childAge,
     "Family Contributions": p.cumulativeContributions,
     "CESG": p.cumulativeCESG,
     "Growth": p.endBalance - p.cumulativeContributions - p.cumulativeCESG,
     Total: p.endBalance
-  }));
+  })) || [];
+
+  if (!isLoaded || !activeAccount || !activeBeneficiary) return null;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="max-w-[1400px] mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
       
       <header className="space-y-4">
-        <h1 className="text-3xl md:text-4xl font-bold text-foreground">Interactive Savings Planner</h1>
-        <p className="text-lg text-muted-foreground max-w-3xl">
-          Project your RESP growth, model government grants, and see if you're on track to meet future education costs.
-        </p>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-bold text-foreground">Interactive Savings Planner</h1>
+            <p className="text-lg text-muted-foreground mt-2 max-w-3xl">
+              Model your family's RESP scenarios, track lifetime limits, and project your education funding gap.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={resetHousehold} className="shrink-0">
+            <RefreshCw className="h-4 w-4 mr-2" /> Reset Household
+          </Button>
+        </div>
       </header>
 
-      <section className="bg-card border rounded-2xl p-6 shadow-sm space-y-5">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div className="flex gap-3">
-            <div className="rounded-lg bg-primary/10 p-2.5 h-fit">
-              <Scale className="h-5 w-5 text-primary" />
+      {/* Household & Account Summaries */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
+        {/* Total Household Summary */}
+        <div className="bg-card border rounded-2xl p-6 shadow-sm flex flex-col justify-between hover-elevate">
+          <div>
+            <h2 className="text-lg font-semibold flex items-center gap-2 mb-1">
+              <Users className="h-5 w-5 text-primary" /> Household Totals
+            </h2>
+            <p className="text-sm text-muted-foreground mb-4">Across all {state.accounts.length} RESP accounts</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Projected Total Balance</p>
+              <p className="text-2xl font-bold text-foreground">{formatCurrency(householdResults.totalProjectedBalance)}</p>
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-foreground">Contribution timing is a planning choice</h2>
-              <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-                There is no single “best” schedule for every family. Compare the trade-offs below, then use the inputs to test what fits your timeline, cash flow, and comfort with investment risk.
-              </p>
+              <p className="text-xs font-medium text-muted-foreground">Total Education Costs</p>
+              <p className="text-2xl font-bold text-foreground">{formatCurrency(householdResults.totalInflatedCost)}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Total Family Contributions</p>
+              <p className="text-xl font-semibold text-foreground">{formatCurrency(householdResults.totalFamilyContributions)}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Total CESG</p>
+              <p className="text-xl font-semibold text-foreground">{formatCurrency(householdResults.totalCESG)}</p>
             </div>
           </div>
-          <a
-            href="https://cdn.prod.website-files.com/681ce8880b3528b9421231e8/6aa425c3ef4a46d03e490a40_Random-by-TIER-Wealth-Issue-I-RESP-2026.pdf"
-            target="_blank"
-            rel="noreferrer"
-            className="text-sm font-medium text-primary hover:underline whitespace-nowrap"
-          >
-            Read the 2026 research reference
-          </a>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-xl border border-border bg-background p-4">
-            <Clock3 className="h-4 w-4 text-primary mb-3" />
-            <h3 className="font-semibold text-foreground">Earlier funding</h3>
-            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-              A larger contribution earlier can give the money more time to grow, but may use cash that could serve other goals.
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-background p-4">
-            <ShieldCheck className="h-4 w-4 text-primary mb-3" />
-            <h3 className="font-semibold text-foreground">Grant-focused saving</h3>
-            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-              Spreading contributions can help target annual basic CESG room. Carry-forward rules, eligibility, and provincial incentives can change the result.
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-background p-4">
-            <TrendingUp className="h-4 w-4 text-primary mb-3" />
-            <h3 className="font-semibold text-foreground">The path matters</h3>
-            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-              Returns do not arrive in a straight line. The timing of market declines and withdrawals can matter as much as the average return assumption.
-            </p>
+          <div className={`mt-4 p-3 rounded-lg border flex items-center justify-between ${householdResults.totalGapOrSurplus >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-destructive/10 border-destructive/20'}`}>
+            <span className="text-sm font-semibold">{householdResults.totalGapOrSurplus >= 0 ? 'Household Surplus' : 'Household Gap'}</span>
+            <span className={`text-xl font-bold ${householdResults.totalGapOrSurplus >= 0 ? 'text-primary' : 'text-destructive'}`}>
+              {formatCurrency(Math.abs(householdResults.totalGapOrSurplus))}
+            </span>
           </div>
         </div>
 
-        <div className="rounded-xl bg-primary/5 border border-primary/15 px-4 py-3 text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">A useful comparison starting point:</span>{' '}
-          one 2026 Canadian analysis uses roughly six to eight years of personal funding as a practical range to compare strategies. Treat that as a scenario to test—not a rule or personalized recommendation.
+        {/* Selected Account Summary */}
+        <div className="bg-card border border-primary/20 rounded-2xl p-6 shadow-sm relative flex flex-col hover-elevate">
+          <div className="absolute top-0 left-0 w-1.5 h-full bg-primary rounded-l-2xl" />
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                  {activeAccount.type} RESP
+                </span>
+                <span className="text-sm text-muted-foreground">{activeAccount.beneficiaries.length} Beneficiar{activeAccount.beneficiaries.length === 1 ? 'y' : 'ies'}</span>
+              </div>
+              <input 
+                className="text-lg font-semibold bg-transparent border-b border-transparent hover:border-border focus:border-primary focus:outline-none transition-colors py-1 mt-1"
+                value={activeAccount.name}
+                onChange={(e) => updateHousehold(s => ({
+                  ...s, accounts: s.accounts.map(a => a.id === activeAccount.id ? { ...a, name: e.target.value } : a)
+                }))}
+                aria-label="Account Name"
+              />
+            </div>
+            {state.accounts.length > 1 && (
+              <Button variant="ghost" size="icon" onClick={() => removeAccount(activeAccount.id)} className="text-muted-foreground hover:text-destructive">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4 flex-1">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Account Projected Bal.</p>
+              <p className="text-xl font-bold text-foreground">{formatCurrency(activeAccountResult?.totalProjectedBalance || 0)}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Contributions (This Acc)</p>
+              <p className="text-xl font-bold text-foreground">{formatCurrency(activeAccountResult?.totalFamilyContributions || 0)}</p>
+            </div>
+          </div>
+          
+          {activeAccount.type === 'Family' && (
+            <div className="mt-4 text-xs text-muted-foreground bg-muted/40 p-3 rounded-lg border border-border">
+              <strong>Note:</strong> A family plan is a pooled account. While we project growth per beneficiary based on allocations, actual withdrawals can be allocated differently subject to plan and grant rules.
+            </div>
+          )}
         </div>
       </section>
 
+      {duplicateNames.length > 0 && (
+        <div className="bg-destructive/10 border border-destructive/20 text-destructive p-4 rounded-xl flex gap-3 animate-in fade-in zoom-in-95">
+          <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+          <div className="text-sm">
+            <strong className="font-semibold block mb-1">Duplicate Beneficiary Detected</strong>
+            You have multiple beneficiaries named <strong>{duplicateNames.join(', ')}</strong> across your accounts. 
+            Remember that the $50,000 lifetime contribution limit and $7,200 CESG limit apply <em>per child across all RESPs</em>.
+            Ensure you update the "Prior Contributions" and "Prior CESG" fields accurately to avoid over-contributing.
+          </div>
+        </div>
+      )}
+
+      {/* Account & Beneficiary Navigation */}
+      <section className="bg-card border rounded-2xl p-4 shadow-sm space-y-4 sticky top-0 z-10">
+        <div className="flex flex-wrap items-center gap-2 border-b pb-4">
+          <span className="text-sm font-medium text-muted-foreground mr-2">Accounts:</span>
+          {state.accounts.map(acc => (
+            <button
+              key={acc.id}
+              onClick={() => {
+                setActiveAccountId(acc.id);
+                setActiveBeneficiaryId(acc.beneficiaries[0].id);
+              }}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                activeAccountId === acc.id 
+                  ? 'bg-primary text-primary-foreground shadow-sm' 
+                  : 'bg-muted/50 hover:bg-muted text-foreground'
+              }`}
+            >
+              {acc.name}
+            </button>
+          ))}
+          <div className="flex items-center gap-1 ml-auto">
+            <Button variant="outline" size="sm" onClick={() => addAccount('Individual')}>
+              <Plus className="h-4 w-4 mr-1" /> Individual
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => addAccount('Family')}>
+              <Plus className="h-4 w-4 mr-1" /> Family
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => duplicateAccount(activeAccountId)} title="Duplicate current account">
+              <Copy className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-muted-foreground mr-2">Beneficiaries in {activeAccount.name}:</span>
+          {activeAccount.beneficiaries.map(ben => (
+            <div key={ben.id} className="relative group">
+              <button
+                onClick={() => setActiveBeneficiaryId(ben.id)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
+                  activeBeneficiaryId === ben.id 
+                    ? 'bg-primary/10 border-primary/30 border text-primary' 
+                    : 'bg-transparent border border-transparent hover:bg-muted text-foreground'
+                }`}
+              >
+                <User className="h-4 w-4" /> {ben.name || 'Unnamed'}
+              </button>
+              {activeAccount.type === 'Family' && activeAccount.beneficiaries.length > 1 && activeBeneficiaryId === ben.id && (
+                <button 
+                  onClick={(e) => { e.stopPropagation(); removeBeneficiary(ben.id); }}
+                  className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Remove beneficiary"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          ))}
+          {activeAccount.type === 'Family' && (
+            <Button variant="ghost" size="sm" onClick={addBeneficiary} className="text-muted-foreground">
+              <Plus className="h-4 w-4 mr-1" /> Add Child
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {/* Editor & Results for Active Beneficiary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         {/* Left Column: Inputs */}
         <div className="lg:col-span-4 space-y-6">
           <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between border-b pb-4">
               <h2 className="text-xl font-semibold flex items-center gap-2 text-foreground">
-                <Settings className="h-5 w-5 text-primary" /> Configuration
+                <Settings className="h-5 w-5 text-primary" /> {activeBeneficiary.name}'s Plan
               </h2>
             </div>
             
             <div className="space-y-4">
-              <Label>Scenarios</Label>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={() => applyPreset('modest')} className="rounded-full text-xs">Modest ($100/mo)</Button>
-                <Button variant="outline" size="sm" onClick={() => applyPreset('max_cesg')} className="rounded-full text-xs">Max CESG ($2.5k/yr)</Button>
-                <Button variant="outline" size="sm" onClick={() => applyPreset('aggressive')} className="rounded-full text-xs">Aggressive ($5k/yr)</Button>
+              <div className="space-y-1.5">
+                <Label htmlFor="benName">Child's Name</Label>
+                <Input id="benName" value={activeBeneficiary.name} onChange={(e) => updateBeneficiary(b => ({...b, name: e.target.value}))} />
               </div>
-            </div>
-            
-            <hr className="border-border" />
 
-            <div className="space-y-4">
-              <h3 className="font-medium text-foreground">Timeline</h3>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="childAge">Child's Age</Label>
-                  <Input id="childAge" type="number" min="0" max="17" value={assumptions.childAge} onChange={handleNumChange('childAge')} />
+                  <Label htmlFor="childAge">Current Age</Label>
+                  <Input id="childAge" type="number" min="0" max="17" value={activeBeneficiary.childAge} onChange={handleNumChange('childAge')} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="educationStartAge">School Start Age</Label>
-                  <Input id="educationStartAge" type="number" min={assumptions.childAge} max="25" value={assumptions.educationStartAge} onChange={handleNumChange('educationStartAge')} />
+                  <Input id="educationStartAge" type="number" min={activeBeneficiary.childAge} max="25" value={activeBeneficiary.educationStartAge} onChange={handleNumChange('educationStartAge')} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="yearsOfStudy">Years of Study</Label>
-                  <Input id="yearsOfStudy" type="number" min="1" max="10" value={assumptions.yearsOfStudy} onChange={handleNumChange('yearsOfStudy')} />
-                </div>
+            </div>
+
+            <div className="space-y-4">
+              <Label>Funding Strategy</Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {scenarios.map(s => (
+                  <button 
+                    key={s.id} 
+                    onClick={() => applyScenario(s.id)}
+                    className={`text-left px-3 py-2.5 border rounded-xl text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      activeBeneficiary.activeScenarioId === s.id 
+                        ? 'bg-primary/10 border-primary shadow-sm ring-1 ring-primary/20' 
+                        : 'bg-background hover:bg-muted/50'
+                    }`}
+                  >
+                    <div className="font-semibold text-foreground">{s.label}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{s.summary}</div>
+                  </button>
+                ))}
               </div>
             </div>
 
             <div className="space-y-4">
               <h3 className="font-medium text-foreground">Contributions</h3>
               <div className="space-y-1.5">
-                <Label htmlFor="currentBalance">Current RESP Balance ($)</Label>
-                <Input id="currentBalance" type="number" min="0" value={assumptions.currentBalance} onChange={handleNumChange('currentBalance')} />
+                <Label htmlFor="currentBalance">Current Allocated Balance ($)</Label>
+                <Input id="currentBalance" type="number" min="0" value={activeBeneficiary.currentBalance} onChange={handleNumChange('currentBalance')} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="contributionAmount">Amount ($)</Label>
-                  <Input id="contributionAmount" type="number" min="0" value={assumptions.contributionAmount} onChange={handleNumChange('contributionAmount')} />
+              
+              {activeBeneficiary.contributionSchedule !== undefined ? (
+                <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex items-center justify-between">
+                  <div className="space-y-1 pr-2">
+                    <p className="text-sm font-medium text-foreground">Custom Schedule Active</p>
+                    <p className="text-xs text-muted-foreground">{scenarios.find(s => s.id === activeBeneficiary.activeScenarioId)?.summary}</p>
+                  </div>
+                  <button 
+                    onClick={() => applyScenario('custom')}
+                    className="text-xs font-medium px-3 py-1.5 bg-background border rounded-md hover:bg-muted transition-colors shrink-0"
+                  >
+                    Clear
+                  </button>
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Frequency</Label>
-                  <Select 
-                    value={assumptions.contributionFrequency} 
-                    onChange={e => setAssumptions(p => ({...p, contributionFrequency: e.target.value as 'monthly'|'annual'}))}
-                    options={[{value: 'monthly', label: 'Monthly'}, {value: 'annual', label: 'Annually'}]}
-                  />
+              ) : (
+                <div className="grid grid-cols-2 gap-4 animate-in fade-in zoom-in-95 duration-200">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="contributionAmount">Amount ($)</Label>
+                    <Input id="contributionAmount" type="number" min="0" value={activeBeneficiary.contributionAmount} onChange={handleNumChange('contributionAmount')} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Frequency</Label>
+                    <Select 
+                      value={activeBeneficiary.contributionFrequency} 
+                      onChange={handleFreqChange}
+                      options={[{value: 'monthly', label: 'Monthly'}, {value: 'annual', label: 'Annually'}]}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
-            <div className="space-y-4">
-              <h3 className="font-medium text-foreground">Economic Factors</h3>
-              <div className="space-y-1.5">
-                <Label htmlFor="currentAnnualCost">Current Cost/Yr ($)</Label>
-                <Input id="currentAnnualCost" type="number" min="0" value={assumptions.currentAnnualCost} onChange={handleNumChange('currentAnnualCost')} />
-                <p className="text-xs text-muted-foreground mt-1">Includes tuition, books, living expenses.</p>
+            <div className="space-y-4 border-t pt-4">
+              <h3 className="font-medium text-foreground">Education Costs</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="currentAnnualCost">Current Cost/Yr ($)</Label>
+                  <Input id="currentAnnualCost" type="number" min="0" value={activeBeneficiary.currentAnnualCost} onChange={handleNumChange('currentAnnualCost')} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="yearsOfStudy">Years of Study</Label>
+                  <Input id="yearsOfStudy" type="number" min="1" max="10" value={activeBeneficiary.yearsOfStudy} onChange={handleNumChange('yearsOfStudy')} />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="expectedReturn">Est. Return (%)</Label>
-                  <Input id="expectedReturn" type="number" min="0" max="15" step="0.1" value={assumptions.expectedReturn} onChange={handleNumChange('expectedReturn')} />
+                  <Input id="expectedReturn" type="number" min="0" max="15" step="0.1" value={activeBeneficiary.expectedReturn} onChange={handleNumChange('expectedReturn')} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="tuitionInflation">Edu. Inflation (%)</Label>
-                  <Input id="tuitionInflation" type="number" min="0" max="10" step="0.1" value={assumptions.tuitionInflation} onChange={handleNumChange('tuitionInflation')} />
+                  <Input id="tuitionInflation" type="number" min="0" max="10" step="0.1" value={activeBeneficiary.tuitionInflation} onChange={handleNumChange('tuitionInflation')} />
                 </div>
               </div>
             </div>
@@ -235,28 +586,38 @@ export default function Planner() {
                 className="text-sm font-medium text-primary flex items-center gap-1 hover:underline"
               >
                 {showAdvanced ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}
-                Advanced Rules (CESG & Limits)
+                Advanced Limits & Priors
               </button>
               
               {showAdvanced && (
-                <div className="mt-4 p-4 bg-muted/50 rounded-lg space-y-4 border border-muted-border animate-in slide-in-from-top-2">
+                <div className="mt-4 p-4 bg-muted/30 rounded-lg space-y-4 border border-border animate-in slide-in-from-top-2">
+                  <div className="grid grid-cols-2 gap-4 border-b pb-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="priorContributions" className="text-xs">Prior Lifetime Contribs ($)</Label>
+                      <Input id="priorContributions" type="number" value={activeBeneficiary.priorContributions} onChange={handleNumChange('priorContributions')} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="priorCESG" className="text-xs">Prior Lifetime CESG ($)</Label>
+                      <Input id="priorCESG" type="number" value={activeBeneficiary.priorCESG} onChange={handleNumChange('priorCESG')} />
+                    </div>
+                  </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="basicCESGRate">Basic CESG Rate (%)</Label>
-                    <Input id="basicCESGRate" type="number" value={assumptions.basicCESGRate} onChange={handleNumChange('basicCESGRate')} />
+                    <Input id="basicCESGRate" type="number" value={activeBeneficiary.basicCESGRate} onChange={handleNumChange('basicCESGRate')} />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="annualCESGMax">Annual CESG Max</Label>
-                      <Input id="annualCESGMax" type="number" value={assumptions.annualCESGMax} onChange={handleNumChange('annualCESGMax')} />
+                      <Input id="annualCESGMax" type="number" value={activeBeneficiary.annualCESGMax} onChange={handleNumChange('annualCESGMax')} />
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="lifetimeCESGMax">Lifetime CESG Max</Label>
-                      <Input id="lifetimeCESGMax" type="number" value={assumptions.lifetimeCESGMax} onChange={handleNumChange('lifetimeCESGMax')} />
+                      <Input id="lifetimeCESGMax" type="number" value={activeBeneficiary.lifetimeCESGMax} onChange={handleNumChange('lifetimeCESGMax')} />
                     </div>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="lifetimeContributionLimit">Lifetime Contribution Limit</Label>
-                    <Input id="lifetimeContributionLimit" type="number" value={assumptions.lifetimeContributionLimit} onChange={handleNumChange('lifetimeContributionLimit')} />
+                    <Input id="lifetimeContributionLimit" type="number" value={activeBeneficiary.lifetimeContributionLimit} onChange={handleNumChange('lifetimeContributionLimit')} />
                   </div>
                 </div>
               )}
@@ -265,30 +626,30 @@ export default function Planner() {
           </div>
         </div>
 
-        {/* Right Column: Results & Charts */}
+        {/* Right Column: Results & Charts for Active Beneficiary */}
         <div className="lg:col-span-8 space-y-6">
           
           {/* Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-card border rounded-2xl p-5 shadow-sm">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Projected RESP Balance</p>
-              <p className="text-3xl font-bold text-foreground">{formatCurrency(results.projectedBalanceAtSchoolStart)}</p>
-              <p className="text-xs text-muted-foreground mt-2">At age {assumptions.educationStartAge}</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Projected Balance</p>
+              <p className="text-3xl font-bold text-foreground">{formatCurrency(activeBeneficiaryResult?.projectedBalanceAtSchoolStart || 0)}</p>
+              <p className="text-xs text-muted-foreground mt-2">At age {activeBeneficiary.educationStartAge}</p>
             </div>
             <div className="bg-card border rounded-2xl p-5 shadow-sm">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Total Education Cost</p>
-              <p className="text-3xl font-bold text-foreground">{formatCurrency(results.totalInflatedCost)}</p>
-              <p className="text-xs text-muted-foreground mt-2">Inflated for {assumptions.yearsOfStudy} years</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Total Cost ({activeBeneficiary.yearsOfStudy} yrs)</p>
+              <p className="text-3xl font-bold text-foreground">{formatCurrency(activeBeneficiaryResult?.totalInflatedCost || 0)}</p>
+              <p className="text-xs text-muted-foreground mt-2">Inflated at {activeBeneficiary.tuitionInflation}%/yr</p>
             </div>
-            <div className={`border rounded-2xl p-5 shadow-sm ${results.gapOrSurplus >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-destructive/10 border-destructive/20'}`}>
+            <div className={`border rounded-2xl p-5 shadow-sm ${(activeBeneficiaryResult?.gapOrSurplus ?? 0) >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-destructive/10 border-destructive/20'}`}>
               <p className="text-sm font-medium mb-1 flex items-center gap-1">
-                {results.gapOrSurplus >= 0 ? 'Projected Surplus' : 'Projected Gap'}
+                {(activeBeneficiaryResult?.gapOrSurplus ?? 0) >= 0 ? 'Projected Surplus' : 'Projected Gap'}
               </p>
-              <p className={`text-3xl font-bold ${results.gapOrSurplus >= 0 ? 'text-primary' : 'text-destructive'}`}>
-                {formatCurrency(Math.abs(results.gapOrSurplus))}
+              <p className={`text-3xl font-bold ${(activeBeneficiaryResult?.gapOrSurplus ?? 0) >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                {formatCurrency(Math.abs(activeBeneficiaryResult?.gapOrSurplus ?? 0))}
               </p>
               <p className="text-xs opacity-80 mt-2 font-medium text-foreground">
-                {results.gapOrSurplus >= 0 ? 'You are fully funded.' : 'Additional funds needed.'}
+                For {activeBeneficiary.name}
               </p>
             </div>
           </div>
@@ -297,27 +658,27 @@ export default function Planner() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-secondary p-4 rounded-xl border border-secondary-border flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground">Your Contributions</p>
-                <p className="font-semibold text-lg text-foreground">{formatCurrency(results.totalFamilyContributions)}</p>
+                <p className="text-xs text-muted-foreground">New Contributions</p>
+                <p className="font-semibold text-lg text-foreground">{formatCurrency(activeBeneficiaryResult?.totalFamilyContributions || 0)}</p>
               </div>
             </div>
             <div className="bg-secondary p-4 rounded-xl border border-secondary-border flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground">Total Grants (CESG)</p>
-                <p className="font-semibold text-lg text-foreground">{formatCurrency(results.totalCESG)}</p>
+                <p className="text-xs text-muted-foreground">New Grants (CESG)</p>
+                <p className="font-semibold text-lg text-foreground">{formatCurrency(activeBeneficiaryResult?.totalCESG || 0)}</p>
               </div>
             </div>
             <div className="bg-secondary p-4 rounded-xl border border-secondary-border flex items-center justify-between">
               <div>
                 <p className="text-xs text-muted-foreground">Investment Growth</p>
-                <p className="font-semibold text-lg text-foreground">{formatCurrency(results.totalInvestmentGrowth)}</p>
+                <p className="font-semibold text-lg text-foreground">{formatCurrency(activeBeneficiaryResult?.totalInvestmentGrowth || 0)}</p>
               </div>
             </div>
           </div>
 
           {/* Chart */}
           <div className="bg-card border rounded-2xl p-6 shadow-sm">
-            <h3 className="text-lg font-semibold mb-6 text-foreground">Growth Projection</h3>
+            <h3 className="text-lg font-semibold mb-6 text-foreground">{activeBeneficiary.name}'s Growth Projection</h3>
             <div className="h-[350px] w-full">
               {chartData.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
@@ -372,7 +733,7 @@ export default function Planner() {
           </div>
 
           {/* Table */}
-          {results.projections.length > 0 && (
+          {(activeBeneficiaryResult?.projections.length ?? 0) > 0 && (
             <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
               <div className="p-4 border-b bg-muted/20">
                 <h3 className="text-lg font-semibold text-foreground">Year-by-Year Breakdown</h3>
@@ -391,7 +752,7 @@ export default function Planner() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {results.projections.map((p) => (
+                    {activeBeneficiaryResult?.projections.map((p) => (
                       <tr key={p.childAge} className="hover:bg-muted/50 transition-colors">
                         <td className="px-4 py-3 font-medium">{p.childAge}</td>
                         <td className="px-4 py-3 text-muted-foreground">{p.year}</td>

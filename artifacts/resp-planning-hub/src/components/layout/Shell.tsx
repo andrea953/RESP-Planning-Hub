@@ -5,7 +5,7 @@ import {
   Lightbulb, 
   Calculator, 
   GraduationCap, 
-  BookOpen, 
+  Wallet,
   Menu,
   X
 } from 'lucide-react';
@@ -20,8 +20,8 @@ const navItems = [
   { href: '/', label: 'Overview', icon: Home },
   { href: '/quick-facts', label: 'RESP Basics', icon: Lightbulb },
   { href: '/planner', label: 'Savings Planner', icon: Calculator },
-  { href: '/tuition', label: 'Tuition Costs', icon: GraduationCap },
-  { href: '/llp', label: 'LLP Comparison', icon: BookOpen },
+  { href: '/tuition', label: 'Provincial Tuition', icon: GraduationCap },
+  { href: '/withdrawals', label: 'Withdrawal Planner', icon: Wallet },
 ];
 
 export function Shell({ children }: ShellProps) {

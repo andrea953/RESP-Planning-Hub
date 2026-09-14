@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { ArrowRight, Calculator, GraduationCap, Lightbulb, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Calculator, GraduationCap, Lightbulb, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function Dashboard() {
@@ -49,23 +49,23 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-secondary p-6 rounded-2xl border border-secondary-border">
           <GraduationCap className="h-8 w-8 text-primary mb-4" />
-          <h3 className="font-medium text-lg mb-2">Tuition Trends</h3>
+          <h3 className="font-medium text-lg mb-2">Provincial Tuition Comparison</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            See how inflation impacts the cost of higher education by the time your child enrolls.
+            See how inflation impacts the cost of higher education by the time your child enrolls. This compares average domestic tuition across every supplied Canadian province.
           </p>
           <Link href="/tuition" className="text-sm font-medium text-primary hover:underline flex items-center">
-            Explore costs <ArrowRight className="ml-1 h-3 w-3" />
+            View provincial chart <ArrowRight className="ml-1 h-3 w-3" />
           </Link>
         </div>
 
         <div className="bg-secondary p-6 rounded-2xl border border-secondary-border">
-          <ShieldCheck className="h-8 w-8 text-primary mb-4" />
-          <h3 className="font-medium text-lg mb-2">RRSP vs RESP</h3>
+          <Wallet className="h-8 w-8 text-primary mb-4" />
+          <h3 className="font-medium text-lg mb-2">Withdrawal Planner</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Compare the Lifelong Learning Plan (LLP) against the RESP to understand your adult education options.
+            Plan your RESP withdrawals to minimize taxes and fully fund education.
           </p>
-          <Link href="/llp" className="text-sm font-medium text-primary hover:underline flex items-center">
-            Compare plans <ArrowRight className="ml-1 h-3 w-3" />
+          <Link href="/withdrawals" className="text-sm font-medium text-primary hover:underline flex items-center">
+            Plan withdrawals <ArrowRight className="ml-1 h-3 w-3" />
           </Link>
         </div>
         

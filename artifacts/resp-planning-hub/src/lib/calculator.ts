@@ -12,6 +12,9 @@ export interface CalculatorAssumptions {
   annualCESGMax: number;
   lifetimeCESGMax: number;
   lifetimeContributionLimit: number;
+  contributionSchedule?: number[];
+  priorContributions?: number;
+  priorCESG?: number;
 }
 
 export interface YearProjection {
@@ -51,7 +54,9 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
     basicCESGRate,
     annualCESGMax,
     lifetimeCESGMax,
-    lifetimeContributionLimit
+    lifetimeContributionLimit,
+    priorContributions = 0,
+    priorCESG = 0
   } = assumptions;
 
   // Prevent negative values from crashing
@@ -64,9 +69,8 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
 
   const annualContribution = contributionFrequency === 'monthly' ? contributionAmount * 12 : contributionAmount;
   
-  let currentAccumulatedContributions = 0; // Assuming starting from scratch for limit tracking unless specified. 
-  // But since we don't have past contributions input, we assume the limit applies to future contributions.
-  let currentAccumulatedCESG = 0; // Same, assuming future tracking for the max limits.
+  let currentAccumulatedContributions = priorContributions; 
+  let currentAccumulatedCESG = priorCESG; 
 
   const projections: YearProjection[] = [];
   
@@ -80,8 +84,17 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
     const startBalance = balance;
     
     // Determine contribution
+    let baseContribution = annualContribution;
+    if (assumptions.contributionSchedule !== undefined) {
+      if (yearIndex < assumptions.contributionSchedule.length) {
+        baseContribution = assumptions.contributionSchedule[yearIndex];
+      } else {
+        baseContribution = 0;
+      }
+    }
+
     let maxAllowedContribution = lifetimeContributionLimit - currentAccumulatedContributions;
-    let actualContribution = Math.min(annualContribution, Math.max(0, maxAllowedContribution));
+    let actualContribution = Math.min(baseContribution, Math.max(0, maxAllowedContribution));
     
     // CESG Eligibility: typically only up to age 17
     let actualCESG = 0;
@@ -91,8 +104,7 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
       actualCESG = Math.min(calculatedCESG, annualCESGMax, Math.max(0, maxPossibleCESG));
     }
     
-    // Simple annual compounding: assume contribution & CESG happen mid-year or beginning. 
-    // Usually beginning of year is standard for these planners to show max growth.
+    // Simple annual compounding
     const growth = (startBalance + actualContribution + actualCESG) * returnRate;
     
     const endBalance = startBalance + actualContribution + actualCESG + growth;

@@ -1,0 +1,202 @@
+import { CalculatorAssumptions, calculateRESP, CalculatorResult } from './calculator';
+
+export type AccountType = 'Individual' | 'Family';
+
+export interface BeneficiaryAllocation extends CalculatorAssumptions {
+  id: string;
+  name: string;
+  // We'll store active scenario on the beneficiary to persist it
+  activeScenarioId?: string;
+}
+
+export interface RESPAccount {
+  id: string;
+  name: string;
+  type: AccountType;
+  beneficiaries: BeneficiaryAllocation[];
+}
+
+export interface HouseholdState {
+  accounts: RESPAccount[];
+}
+
+export interface AccountResult {
+  accountId: string;
+  beneficiaryResults: Record<string, CalculatorResult>;
+  totalProjectedBalance: number;
+  totalFamilyContributions: number;
+  totalCESG: number;
+  totalInvestmentGrowth: number;
+  totalInflatedCost: number;
+  totalGapOrSurplus: number;
+}
+
+export interface HouseholdResult {
+  accountResults: Record<string, AccountResult>;
+  totalProjectedBalance: number;
+  totalFamilyContributions: number;
+  totalCESG: number;
+  totalInvestmentGrowth: number;
+  totalInflatedCost: number;
+  totalGapOrSurplus: number;
+}
+
+export function generateId() {
+  return Math.random().toString(36).substring(2, 9);
+}
+
+export const defaultBeneficiary: Omit<BeneficiaryAllocation, 'id' | 'name'> = {
+  childAge: 0,
+  educationStartAge: 18,
+  currentBalance: 0,
+  contributionAmount: 2500,
+  contributionFrequency: 'annual',
+  expectedReturn: 5,
+  tuitionInflation: 3,
+  currentAnnualCost: 20000,
+  yearsOfStudy: 4,
+  basicCESGRate: 20,
+  annualCESGMax: 500,
+  lifetimeCESGMax: 7200,
+  lifetimeContributionLimit: 50000,
+  priorContributions: 0,
+  priorCESG: 0,
+  activeScenarioId: 'annual_grant',
+};
+
+export const defaultHouseholdState: HouseholdState = {
+  accounts: [
+    {
+      id: generateId(),
+      name: 'Sample RESP',
+      type: 'Individual',
+      beneficiaries: [
+        {
+          id: generateId(),
+          name: 'Child 1',
+          ...defaultBeneficiary
+        }
+      ]
+    }
+  ]
+};
+
+export function calculateHousehold(state: HouseholdState): HouseholdResult {
+  let totalProjectedBalance = 0;
+  let totalFamilyContributions = 0;
+  let totalCESG = 0;
+  let totalInvestmentGrowth = 0;
+  let totalInflatedCost = 0;
+  let totalGapOrSurplus = 0;
+
+  const accountResults: Record<string, AccountResult> = {};
+
+  for (const account of state.accounts) {
+    let accProjectedBalance = 0;
+    let accFamilyContributions = 0;
+    let accCESG = 0;
+    let accInvestmentGrowth = 0;
+    let accInflatedCost = 0;
+    let accGapOrSurplus = 0;
+
+    const beneficiaryResults: Record<string, CalculatorResult> = {};
+
+    for (const ben of account.beneficiaries) {
+      const res = calculateRESP(ben);
+      beneficiaryResults[ben.id] = res;
+
+      accProjectedBalance += res.projectedBalanceAtSchoolStart;
+      accFamilyContributions += res.totalFamilyContributions;
+      accCESG += res.totalCESG;
+      accInvestmentGrowth += res.totalInvestmentGrowth;
+      accInflatedCost += res.totalInflatedCost;
+      accGapOrSurplus += res.gapOrSurplus;
+    }
+
+    accountResults[account.id] = {
+      accountId: account.id,
+      beneficiaryResults,
+      totalProjectedBalance: accProjectedBalance,
+      totalFamilyContributions: accFamilyContributions,
+      totalCESG: accCESG,
+      totalInvestmentGrowth: accInvestmentGrowth,
+      totalInflatedCost: accInflatedCost,
+      totalGapOrSurplus: accGapOrSurplus
+    };
+
+    totalProjectedBalance += accProjectedBalance;
+    totalFamilyContributions += accFamilyContributions;
+    totalCESG += accCESG;
+    totalInvestmentGrowth += accInvestmentGrowth;
+    totalInflatedCost += accInflatedCost;
+    totalGapOrSurplus += accGapOrSurplus;
+  }
+
+  return {
+    accountResults,
+    totalProjectedBalance,
+    totalFamilyContributions,
+    totalCESG,
+    totalInvestmentGrowth,
+    totalInflatedCost,
+    totalGapOrSurplus
+  };
+}
+
+export function findDuplicateBeneficiaryNames(state: HouseholdState): string[] {
+  const nameCounts: Record<string, number> = {};
+  for (const acc of state.accounts) {
+    for (const ben of acc.beneficiaries) {
+      const normalized = ben.name.trim().toLowerCase();
+      if (normalized) {
+        nameCounts[normalized] = (nameCounts[normalized] || 0) + 1;
+      }
+    }
+  }
+  return Object.keys(nameCounts).filter(name => nameCounts[name] > 1);
+}
+
+export function validateHouseholdState(state: any): HouseholdState {
+  if (!state || typeof state !== 'object' || !Array.isArray(state.accounts) || state.accounts.length === 0) {
+    return defaultHouseholdState;
+  }
+  
+  const validAccounts = state.accounts.map((acc: any) => {
+    if (!acc || typeof acc !== 'object') return null;
+    const isFamily = acc.type === 'Family';
+    
+    let beneficiaries = Array.isArray(acc.beneficiaries) ? acc.beneficiaries : [];
+    if (!isFamily && beneficiaries.length > 1) {
+      beneficiaries = [beneficiaries[0]]; // Individual only has 1
+    }
+    
+    // Ensure every beneficiary has required fields
+    const validBeneficiaries = beneficiaries.map((ben: any) => ({
+      ...defaultBeneficiary,
+      ...ben, // overwrite defaults with saved values
+      id: ben.id || generateId(),
+      name: ben.name || 'Child'
+    }));
+
+    if (validBeneficiaries.length === 0) {
+      validBeneficiaries.push({
+        ...defaultBeneficiary,
+        id: generateId(),
+        name: 'Child 1'
+      });
+    }
+
+    return {
+      id: acc.id || generateId(),
+      name: acc.name || 'RESP Account',
+      type: isFamily ? 'Family' : 'Individual',
+      beneficiaries: validBeneficiaries
+    };
+  }).filter(Boolean);
+
+  if (validAccounts.length === 0) {
+    return defaultHouseholdState;
+  }
+
+  return { accounts: validAccounts as RESPAccount[] };
+}

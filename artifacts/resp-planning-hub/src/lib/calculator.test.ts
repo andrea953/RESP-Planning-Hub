@@ -20,9 +20,6 @@ describe('calculateRESP', () => {
 
   it('calculates 18 years of max CESG correctly', () => {
     const result = calculateRESP(defaultAssumptions);
-    
-    // 2500/yr for 18 years (age 0 to 17) -> 14 years to hit max CESG (14.4 yrs actually)
-    // 14 years * 500 = 7000. 15th year = 200. Total = 7200.
     expect(result.totalCESG).toBe(7200);
     expect(result.totalFamilyContributions).toBe(2500 * 18);
     expect(result.projections.length).toBe(18);
@@ -32,31 +29,25 @@ describe('calculateRESP', () => {
   it('caps at lifetime contribution limit', () => {
     const highContribution = {
       ...defaultAssumptions,
-      contributionAmount: 5000, // 5000 * 10 = 50000 (hits limit at age 10)
+      contributionAmount: 5000,
     };
     const result = calculateRESP(highContribution);
-    
     expect(result.totalFamilyContributions).toBe(50000);
-    // Since we hit the contribution limit in 10 years, we only get 10 * 500 = 5000 CESG
     expect(result.totalCESG).toBe(5000);
   });
 
   it('monthly contributions are annualized', () => {
     const monthly = {
       ...defaultAssumptions,
-      contributionAmount: 2500 / 12, // exactly 2500 a year
+      contributionAmount: 2500 / 12,
       contributionFrequency: 'monthly' as const,
     };
     const result = calculateRESP(monthly);
-    
-    // ~2500 a year
     expect(result.totalFamilyContributions).toBeCloseTo(2500 * 18, 0);
   });
 
   it('calculates tuition inflation correctly', () => {
     const result = calculateRESP(defaultAssumptions);
-    
-    // First year cost = 20000 * (1.03)^18
     const expectedFirstYear = 20000 * Math.pow(1.03, 18);
     expect(result.inflatedAnnualCost).toBeCloseTo(expectedFirstYear, 0);
   });
@@ -68,9 +59,72 @@ describe('calculateRESP', () => {
       educationStartAge: 20,
     };
     const result = calculateRESP(lateStart);
-    
-    // Age 16, 17 get CESG. Age 18, 19 do not.
-    // 2 years of max CESG = 1000
     expect(result.totalCESG).toBe(1000);
+  });
+
+  it('handles day-one funding correctly with limit clamping', () => {
+    const dayOne = {
+      ...defaultAssumptions,
+      contributionSchedule: [50000],
+    };
+    const result = calculateRESP(dayOne);
+    expect(result.totalFamilyContributions).toBe(50000);
+    expect(result.projections[0].familyContribution).toBe(50000);
+    expect(result.projections[1].familyContribution).toBe(0);
+    // Year 1 CESG cap is 500
+    expect(result.projections[0].cesgReceived).toBe(500);
+    expect(result.totalCESG).toBe(500);
+  });
+
+  it('handles traditional maximizer correctly', () => {
+    const traditional = {
+      ...defaultAssumptions,
+      contributionSchedule: [16500, ...Array(13).fill(2500), 1000],
+    };
+    const result = calculateRESP(traditional);
+    expect(result.totalFamilyContributions).toBe(50000);
+    expect(result.projections[0].familyContribution).toBe(16500);
+    expect(result.projections[1].familyContribution).toBe(2500);
+    // Max lifetime CESG is hit
+    expect(result.totalCESG).toBe(7200);
+  });
+
+  it('handles levelized schedules and limits totals exactly', () => {
+    const level3 = {
+      ...defaultAssumptions,
+      contributionSchedule: [16666.67, 16666.67, 16666.66],
+    };
+    const result = calculateRESP(level3);
+    expect(result.totalFamilyContributions).toBeCloseTo(50000, 2);
+    expect(result.projections[0].familyContribution).toBe(16666.67);
+    expect(result.projections[1].familyContribution).toBe(16666.67);
+    expect(result.projections[2].familyContribution).toBeCloseTo(16666.66, 2);
+    expect(result.projections[3].familyContribution).toBe(0);
+  });
+
+  it('falls back to zero if schedule array ends before schooling', () => {
+    const shortSchedule = {
+      ...defaultAssumptions,
+      contributionSchedule: [1000, 1000],
+    };
+    const result = calculateRESP(shortSchedule);
+    expect(result.totalFamilyContributions).toBe(2000);
+    expect(result.projections[0].familyContribution).toBe(1000);
+    expect(result.projections[1].familyContribution).toBe(1000);
+    expect(result.projections[2].familyContribution).toBe(0);
+  });
+
+  it('reduces capacity based on prior contributions and prior CESG', () => {
+    const priorAssumptions = {
+      ...defaultAssumptions,
+      priorContributions: 48000,
+      priorCESG: 7000,
+      contributionAmount: 5000, // Wants to contribute 5000
+    };
+    const result = calculateRESP(priorAssumptions);
+    // Can only contribute 2000 more
+    expect(result.totalFamilyContributions).toBe(2000);
+    // Can only receive 200 more CESG
+    expect(result.totalCESG).toBe(200);
   });
 });

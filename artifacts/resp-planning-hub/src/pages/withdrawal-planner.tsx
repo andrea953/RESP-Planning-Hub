@@ -1,0 +1,372 @@
+import { useState, useMemo } from 'react';
+import { calculateWithdrawals, WithdrawalInputs } from '@/lib/withdrawal-calculator';
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, Cell
+} from 'recharts';
+import { AlertCircle, Wallet, Settings, ChevronDown, ChevronUp, AlertTriangle, ExternalLink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+function Label({ children, htmlFor, className }: { children: React.ReactNode; htmlFor?: string; className?: string }) {
+  return <label htmlFor={htmlFor} className={`text-sm font-medium leading-none text-foreground ${className || ''}`}>{children}</label>;
+}
+
+function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      {...props}
+      className={`flex h-10 w-full rounded-[10px] border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors ${props.className || ''}`}
+    />
+  );
+}
+
+function Select({ value, onChange, options, id }: { value: string, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void, options: {value: string, label: string}[], id?: string }) {
+  return (
+    <select
+      id={id}
+      value={value}
+      onChange={onChange}
+      className="flex h-10 w-full rounded-[10px] border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors"
+    >
+      {options.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+    </select>
+  )
+}
+
+const defaultInputs: WithdrawalInputs = {
+  contributionAvailable: 36000,
+  grantsAvailable: 7200,
+  growthAvailable: 15000,
+  studyStartYear: new Date().getFullYear(),
+  yearsOfStudy: 4,
+  annualEligibleCosts: 20000,
+  annualCostInflation: 3,
+  studentOtherTaxableIncome: 5000,
+  lowTaxThreshold: 15000,
+  studyStatus: 'full-time',
+  initialPeriodEapLimitFullTime: 8000,
+  initialPeriodEapLimitPartTime: 4000,
+};
+
+export default function WithdrawalPlanner() {
+  const [inputs, setInputs] = useState<WithdrawalInputs>(defaultInputs);
+  const [eapOverrideStr, setEapOverrideStr] = useState<string>('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const handleNumChange = (field: keyof WithdrawalInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInputs(prev => ({ ...prev, [field]: parseFloat(e.target.value) || 0 }));
+  };
+  
+  const activeInputs = useMemo(() => {
+    const parsedOverride = parseFloat(eapOverrideStr);
+    return {
+      ...inputs,
+      annualEapOverride: !isNaN(parsedOverride) ? parsedOverride : undefined
+    };
+  }, [inputs, eapOverrideStr]);
+
+  const results = useMemo(() => calculateWithdrawals(activeInputs), [activeInputs]);
+
+  const formatCurrency = (val: number) => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(val);
+
+  const chartData = results.projections.map(p => ({
+    year: p.year,
+    "Tax-Free (PSE)": p.suggestedPse,
+    "Taxable (EAP)": p.suggestedEap,
+    Total: p.totalWithdrawal
+  }));
+  
+  const hasInitialPeriodWarning = results.projections.length > 0 && results.projections[0].exceedsInitialLimit;
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      
+      <header className="space-y-4">
+        <h1 className="text-3xl md:text-4xl font-bold text-foreground">Withdrawal Planner</h1>
+        <p className="text-lg text-muted-foreground max-w-3xl">
+          Coordinate your RESP withdrawals to maximize tax efficiency, limit student tax burdens, and fully fund education costs. 
+        </p>
+      </header>
+
+      <section className="bg-card border rounded-2xl p-6 shadow-sm space-y-5">
+        <div className="flex gap-3">
+          <div className="rounded-lg bg-primary/10 p-2.5 h-fit">
+            <Wallet className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <h2 className="text-xl font-semibold text-foreground">A balanced approach to withdrawals</h2>
+            <p className="text-sm text-muted-foreground mt-1 max-w-3xl leading-relaxed">
+              When drawing down an RESP, funds come from two distinct buckets: your own <strong>Contributions (PSE)</strong>, which are returned tax-free, and <strong>Grants & Growth (EAP)</strong>, which are taxable to the student. 
+              Because students typically have low income during school, you can use their basic personal tax exemption (a "low-tax threshold") to absorb the taxable EAP withdrawals without paying tax.
+            </p>
+          </div>
+        </div>
+        <div className="rounded-xl bg-primary/5 border border-primary/15 px-4 py-3 text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">Note:</span>{' '}
+          The default low-tax threshold is an estimate. This app does not calculate actual taxes, and rules vary by province and individual situation. Always consult a tax professional.
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        {/* Left Column: Inputs */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold flex items-center gap-2 text-foreground">
+                <Settings className="h-5 w-5 text-primary" /> Balances & Costs
+              </h2>
+            </div>
+            
+            <div className="space-y-4">
+              <h3 className="font-medium text-foreground border-b pb-2">Available RESP Funds</h3>
+              <div className="space-y-1.5">
+                <Label htmlFor="contributionAvailable">Contribution Principal (PSE) $</Label>
+                <Input id="contributionAvailable" type="number" min="0" value={inputs.contributionAvailable} onChange={handleNumChange('contributionAvailable')} />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="grantsAvailable">Grants $</Label>
+                  <Input id="grantsAvailable" type="number" min="0" value={inputs.grantsAvailable} onChange={handleNumChange('grantsAvailable')} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="growthAvailable">Growth $</Label>
+                  <Input id="growthAvailable" type="number" min="0" value={inputs.growthAvailable} onChange={handleNumChange('growthAvailable')} />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-2">
+              <h3 className="font-medium text-foreground border-b pb-2">Education Plan</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="studyStartYear">Start Year</Label>
+                  <Input id="studyStartYear" type="number" value={inputs.studyStartYear} onChange={handleNumChange('studyStartYear')} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="yearsOfStudy">Years of Study</Label>
+                  <Input id="yearsOfStudy" type="number" min="1" value={inputs.yearsOfStudy} onChange={handleNumChange('yearsOfStudy')} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="annualEligibleCosts">Annual Cost $</Label>
+                  <Input id="annualEligibleCosts" type="number" min="0" value={inputs.annualEligibleCosts} onChange={handleNumChange('annualEligibleCosts')} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="annualCostInflation">Inflation %</Label>
+                  <Input id="annualCostInflation" type="number" min="0" step="0.1" value={inputs.annualCostInflation} onChange={handleNumChange('annualCostInflation')} />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="studyStatus">Study Status</Label>
+                <Select 
+                  id="studyStatus"
+                  value={inputs.studyStatus} 
+                  onChange={e => setInputs(p => ({...p, studyStatus: e.target.value as 'full-time'|'part-time'}))}
+                  options={[{value: 'full-time', label: 'Full-Time'}, {value: 'part-time', label: 'Part-Time'}]}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-2">
+              <h3 className="font-medium text-foreground border-b pb-2">Tax & Targets</h3>
+              <div className="space-y-1.5">
+                <Label htmlFor="studentOtherTaxableIncome">Student's Other Yearly Income $</Label>
+                <Input id="studentOtherTaxableIncome" type="number" min="0" value={inputs.studentOtherTaxableIncome} onChange={handleNumChange('studentOtherTaxableIncome')} />
+                <p className="text-xs text-muted-foreground mt-1">Part-time jobs, internships, etc.</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="lowTaxThreshold">Low-Tax Planning Threshold $</Label>
+                <Input id="lowTaxThreshold" type="number" min="0" value={inputs.lowTaxThreshold} onChange={handleNumChange('lowTaxThreshold')} />
+                <p className="text-xs text-muted-foreground mt-1">Approximate basic personal exemption.</p>
+              </div>
+              
+              <div className="space-y-1.5 pt-2">
+                <Label htmlFor="annualEapOverride" className="text-primary">EAP Target Override $ (Optional)</Label>
+                <Input 
+                  id="annualEapOverride" 
+                  type="number" 
+                  min="0" 
+                  placeholder="e.g. 5000" 
+                  value={eapOverrideStr} 
+                  onChange={(e) => setEapOverrideStr(e.target.value)} 
+                />
+                <p className="text-xs text-muted-foreground mt-1">Force a specific EAP withdrawal per year instead of auto-calculating.</p>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <button 
+                onClick={() => setShowAdvanced(!showAdvanced)}
+                className="text-sm font-medium text-primary flex items-center gap-1 hover:underline"
+              >
+                {showAdvanced ? <ChevronUp className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}
+                Advanced Rules
+              </button>
+              
+              {showAdvanced && (
+                <div className="mt-4 p-4 bg-muted/50 rounded-lg space-y-4 border border-muted-border animate-in slide-in-from-top-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="initialPeriodEapLimitFullTime">Initial EAP Limit (Full-Time) $</Label>
+                    <Input id="initialPeriodEapLimitFullTime" type="number" value={inputs.initialPeriodEapLimitFullTime} onChange={handleNumChange('initialPeriodEapLimitFullTime')} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="initialPeriodEapLimitPartTime">Initial EAP Limit (Part-Time) $</Label>
+                    <Input id="initialPeriodEapLimitPartTime" type="number" value={inputs.initialPeriodEapLimitPartTime} onChange={handleNumChange('initialPeriodEapLimitPartTime')} />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                    These limits apply to the first 13 consecutive weeks of enrollment.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Results & Charts */}
+        <div className="lg:col-span-8 space-y-6">
+          
+          {hasInitialPeriodWarning && (
+            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4 flex gap-3 animate-in fade-in duration-500">
+              <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-500 shrink-0" />
+              <div className="space-y-2">
+                <h3 className="font-medium text-amber-900 dark:text-amber-400">First-Year EAP Timing Note</h3>
+                <p className="text-sm text-amber-800 dark:text-amber-500/90 leading-relaxed">
+                  The suggested first-year EAP exceeds the standard initial 13-week limit ({formatCurrency(inputs.studyStatus === 'full-time' ? inputs.initialPeriodEapLimitFullTime : inputs.initialPeriodEapLimitPartTime)} for {inputs.studyStatus} studies). 
+                  You may need to request this withdrawal in multiple tranches (e.g., up to the limit initially, and the rest after 13 weeks), subject to eligible expenses and promoter rules.
+                </p>
+                <a 
+                  href="https://www.canada.ca/en/services/benefits/education/education-savings/paying-education.html" 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="inline-flex items-center text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline"
+                >
+                  Read Government Guidelines <ExternalLink className="ml-1 h-3 w-3" />
+                </a>
+              </div>
+            </div>
+          )}
+          
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-card border rounded-2xl p-5 shadow-sm">
+              <p className="text-sm font-medium text-muted-foreground mb-1">Total Funded</p>
+              <p className="text-3xl font-bold text-foreground">{formatCurrency(results.totalEap + results.totalPse)}</p>
+              <p className="text-xs text-muted-foreground mt-2">Against {formatCurrency(results.totalCost)} total cost</p>
+            </div>
+            <div className="bg-card border rounded-2xl p-5 shadow-sm">
+              <p className="text-sm font-medium text-muted-foreground mb-1">Total EAP Used</p>
+              <p className="text-3xl font-bold text-primary">{formatCurrency(results.totalEap)}</p>
+              <p className="text-xs text-muted-foreground mt-2">Taxable to the student</p>
+            </div>
+            <div className={`border rounded-2xl p-5 shadow-sm ${results.totalShortfall === 0 ? 'bg-primary/5 border-primary/20' : 'bg-destructive/10 border-destructive/20'}`}>
+              <p className="text-sm font-medium mb-1">
+                {results.totalShortfall === 0 ? 'Fully Funded' : 'Funding Shortfall'}
+              </p>
+              <p className={`text-3xl font-bold ${results.totalShortfall === 0 ? 'text-primary' : 'text-destructive'}`}>
+                {formatCurrency(results.totalShortfall)}
+              </p>
+              <p className="text-xs opacity-80 mt-2 font-medium text-foreground">
+                {results.totalShortfall === 0 ? 'Costs are covered.' : 'Additional funds needed.'}
+              </p>
+            </div>
+          </div>
+
+          {/* Chart */}
+          <div className="bg-card border rounded-2xl p-6 shadow-sm">
+            <h3 className="text-lg font-semibold mb-6 text-foreground">Withdrawal Strategy Over Time</h3>
+            <div className="h-[350px] w-full">
+              {chartData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis 
+                      dataKey="year" 
+                      tick={{fill: 'hsl(var(--muted-foreground))', fontSize: 12}}
+                      axisLine={false}
+                      tickLine={false}
+                      dy={10}
+                    />
+                    <YAxis 
+                      tickFormatter={(val) => `$${(val/1000)}k`} 
+                      tick={{fill: 'hsl(var(--muted-foreground))', fontSize: 12}}
+                      axisLine={false}
+                      tickLine={false}
+                      dx={-10}
+                    />
+                    <RechartsTooltip 
+                      formatter={(value: number) => formatCurrency(value)}
+                      labelFormatter={(label) => `Year ${label}`}
+                      contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', backgroundColor: 'hsl(var(--card))' }}
+                      cursor={{fill: 'hsl(var(--muted)/0.5)'}}
+                    />
+                    <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px', fontSize: '13px' }}/>
+                    <Bar dataKey="Taxable (EAP)" stackId="a" fill="hsl(var(--chart-1))" radius={[0, 0, 4, 4]} />
+                    <Bar dataKey="Tax-Free (PSE)" stackId="a" fill="hsl(var(--chart-4))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex items-center justify-center text-muted-foreground">
+                  Adjust years of study to see projections.
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Table */}
+          {results.projections.length > 0 && (
+            <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+              <div className="p-4 border-b bg-muted/20">
+                <h3 className="text-lg font-semibold text-foreground">Year-by-Year Action Plan</h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-muted text-muted-foreground text-xs uppercase">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Year</th>
+                      <th className="px-4 py-3 font-medium text-right">Start Bal</th>
+                      <th className="px-4 py-3 font-medium text-right">Eligible Cost</th>
+                      <th className="px-4 py-3 font-medium text-right text-primary">Suggest EAP</th>
+                      <th className="px-4 py-3 font-medium text-right">Suggest PSE</th>
+                      <th className="px-4 py-3 font-medium text-right text-destructive">Shortfall</th>
+                      <th className="px-4 py-3 font-medium text-right">Est. Student Inc.</th>
+                      <th className="px-4 py-3 font-medium text-right">End Bal (PSE+EAP)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {results.projections.map((p) => (
+                      <tr key={p.year} className="hover:bg-muted/50 transition-colors">
+                        <td className="px-4 py-3 font-medium whitespace-nowrap">{p.year} {p.exceedsInitialLimit && <span className="text-amber-500 ml-1" title="Exceeds initial period EAP limit">*</span>}</td>
+                        <td className="px-4 py-3 text-right text-muted-foreground">{formatCurrency(p.startBalance)}</td>
+                        <td className="px-4 py-3 text-right">{formatCurrency(p.inflatedCost)}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-primary">{formatCurrency(p.suggestedEap)}</td>
+                        <td className="px-4 py-3 text-right">{formatCurrency(p.suggestedPse)}</td>
+                        <td className={`px-4 py-3 text-right ${p.shortfall > 0 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                          {formatCurrency(p.shortfall)}
+                        </td>
+                        <td className="px-4 py-3 text-right text-muted-foreground">{formatCurrency(p.studentTaxableIncome)}</td>
+                        <td className="px-4 py-3 text-right text-muted-foreground whitespace-nowrap">
+                          <span className="font-medium text-foreground">{formatCurrency(p.endBalance)}</span><br/>
+                          <span className="text-[10px] leading-none block mt-1">({formatCurrency(p.endContributions)} + {formatCurrency(p.endEapTotal)})</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="bg-muted/10 p-4 border-t text-xs text-muted-foreground flex flex-col gap-2">
+                <p><strong>EAP (Educational Assistance Payments):</strong> Drawn from grants and growth. Taxable in the hands of the student.</p>
+                <p><strong>PSE (Post-Secondary Education withdrawals):</strong> Return of your original contributions. Not taxable.</p>
+                <p>
+                  <strong>Important Caveats:</strong> This tool is for educational planning, not personalized advice. 
+                  Promoters may have more restrictive rules; eligibility must be confirmed; payment documentation and reasonableness requirements apply. 
+                  Rules can change, and provincial incentives and plan terms vary. Families should coordinate EAP timing with the student's other income and tax credits, and obtain tax advice tailored to their situation.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
