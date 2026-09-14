@@ -1,4 +1,4 @@
-import { Info, Users, Landmark, FileText, AlertCircle, CalendarClock, ArrowRightLeft, Wrench } from 'lucide-react';
+import { Info, Users, Landmark, FileText, AlertCircle, CalendarClock, ArrowRightLeft, Wrench, UserRound, SlidersHorizontal } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -54,6 +54,112 @@ export default function QuickFacts() {
       </section>
 
       <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-semibold flex items-center gap-2">
+              <SlidersHorizontal className="h-6 w-6 text-primary" />
+              Choosing an RESP plan
+            </h2>
+            <p className="text-muted-foreground mt-2 max-w-2xl">
+              Two separate choices shape an RESP: who the plan can support, and how the plan is managed. The names and features offered can vary by provider.
+            </p>
+          </div>
+          <a
+            href="https://www.canada.ca/en/services/benefits/education/education-savings.html"
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm font-medium text-primary hover:underline whitespace-nowrap"
+          >
+            Government of Canada RESP guidance
+          </a>
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Beneficiary structure</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card className="shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <UserRound className="h-4 w-4 text-primary" />
+                  Individual RESP
+                </CardTitle>
+                <CardDescription>One beneficiary at a time</CardDescription>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm leading-relaxed space-y-2">
+                <p>
+                  An individual plan is opened for one beneficiary. The beneficiary does not generally need to be related to the subscriber and may be a child or an adult saving for their own education.
+                </p>
+                <p>
+                  It can be a straightforward fit when saving for one person or when the intended beneficiary is not related by blood or adoption.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Users className="h-4 w-4 text-primary" />
+                  Family RESP
+                </CardTitle>
+                <CardDescription>More than one beneficiary</CardDescription>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm leading-relaxed space-y-2">
+                <p>
+                  A family plan can name multiple beneficiaries, which may provide flexibility when siblings have different education paths or timelines.
+                </p>
+                <p>
+                  Family-relationship and age rules apply. Some benefits, including the CLB and Additional CESG, have specific sibling requirements before earnings can be shared within the plan.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Management and contract structure</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card className="shadow-sm border-primary/20">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Self-directed RESP</CardTitle>
+                <CardDescription>You choose and manage the investments</CardDescription>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm leading-relaxed space-y-2">
+                <p>
+                  A self-directed account can be structured as an individual or family RESP. The subscriber selects eligible investments and is responsible for the portfolio, contribution schedule, fees, and risk level.
+                </p>
+                <p>
+                  It offers flexibility, but it also requires investment decisions and ongoing oversight. Confirm which grants and provincial incentives the provider supports.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Group or scholarship plan</CardTitle>
+                <CardDescription>A pooled plan with a defined contract</CardDescription>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm leading-relaxed space-y-2">
+                <p>
+                  Group plans pool many individual RESPs, often for beneficiaries of a similar age. The provider manages the investments and the contract may set a contribution schedule and rules for receiving payments.
+                </p>
+                <p>
+                  Review enrolment, sales, scholarship, and early-termination fees carefully, along with what happens if contributions stop or the beneficiary’s education plans change.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <Alert className="bg-primary/5 border-primary/20">
+          <Info className="h-5 w-5 text-primary" />
+          <AlertTitle className="text-primary font-semibold">Questions to ask the promoter</AlertTitle>
+          <AlertDescription className="text-muted-foreground mt-1">
+            Ask about supported grants, investment choices, total fees, contribution flexibility, beneficiary changes, early termination, withdrawal rules, and what happens to earnings if the beneficiary does not pursue eligible education.
+          </AlertDescription>
+        </Alert>
+      </section>
+
+      <section className="space-y-6">
         <h2 className="text-2xl font-semibold flex items-center gap-2">
           <Landmark className="h-6 w-6 text-primary" />
           Contributions & CESG Grants
@@ -79,10 +185,10 @@ export default function QuickFacts() {
               </ul>
             </div>
             
-            <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 text-destructive-foreground mt-4">
-              <AlertCircle className="h-5 w-5 text-destructive" />
-              <AlertTitle className="font-semibold">Important Age Rules</AlertTitle>
-              <AlertDescription className="mt-1">
+            <Alert variant="destructive" className="bg-red-50 border-red-200 text-red-950 mt-4">
+              <AlertCircle className="h-5 w-5 text-red-700" />
+              <AlertTitle className="font-semibold text-red-950">Important Age Rules</AlertTitle>
+              <AlertDescription className="mt-1 text-red-900">
                 CESG is generally only available until the end of the year the beneficiary turns 17. Furthermore, specific contribution minimums must be met before the end of the year they turn 15 to remain eligible for grants at ages 16 and 17.
               </AlertDescription>
             </Alert>

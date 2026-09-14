@@ -1,0 +1,35 @@
+The national average undergraduate tuition for Canadian domestic students is **$7,300 to $7,700 CAD per year**, while international undergraduate tuition averages **~$40,100 CAD per year**. Tuition rates vary significantly across provinces due to provincial government regulation, funding models, and tuition freezes.
+
+**National Average Tuition Breakdown**
+
+| Student Category | Undergraduate Average (Annual) | Graduate Average (Annual) |
+| --- | --- | --- |
+| **Canadian Domestic Students** | ~$7,300 - $7,700 CAD | ~$7,600 - $8,000 CAD |
+| **International Students** | ~$40,100 - $41,700 CAD | ~$22,500 - $24,000 CAD |
+
+---
+
+**Average Domestic Undergraduate Tuition by Province**
+
+Below is a provincial breakdown arranged from highest to lowest average domestic tuition:
+
+| Province / Territory | Average Domestic Undergrad Tuition (CAD) | Key Factors & Policies |
+| --- | --- | --- |
+| **Nova Scotia** | ~$9,500 - $9,800 | Highest in Canada; out-of-province Canadians pay higher baseline rates. |
+| **Saskatchewan** | ~$9,200 - $9,500 | Higher costs concentrated in professional and STEM programs. |
+| **Ontario** | ~$8,200 - $8,500 | Domestic tuition has been under a multi-year freeze for in-province residents. |
+| **Alberta** | ~$7,900 - $8,300 | Capped increases tied to CPI inflation in recent years. |
+| **New Brunswick** | ~$7,800 - $8,200 | Moderate annual increases across comprehensive institutions. |
+| **Prince Edward Island** | ~$7,200 - $7,600 | Includes university-wide bursary offsets for local residents. |
+| **British Columbia** | ~$6,800 - $7,200 | Provincial cap restricts domestic tuition increases to ~2% annually. |
+| **Manitoba** | ~$5,500 - $5,800 | Among the lowest in Western Canada due to provincial caps. |
+| **Newfoundland & Labrador** | ~$3,500 - $4,200 | Historically heavily subsidized, though restructuring increased costs for out-of-province students. |
+| **Quebec** | ~$3,100 (In-Province) / ~$9,000+ (Out-of-Province) | Deeply subsidized for Quebec residents; higher rates apply to out-of-province Canadian students. |
+
+---
+
+**Key Factors Influencing Cost Differences**
+
+* **Field of Study:** High-demand and professional programs charge well above the national average. Executive MBA programs ($50,000+), Dentistry ($25,000+), Medicine ($15,000+), and Engineering ($8,500+) carry the highest fees.
+* **Compulsory Fees:** Mandatory student fees (health/dental plans, athletics, technology, student associations) add an additional **$1,000 to $1,500 CAD** per year on average.
+* **Residency Status:** Quebec and Nova Scotia apply differential tuition rates for domestic students depending on whether they are in-province or out-of-province residents.
