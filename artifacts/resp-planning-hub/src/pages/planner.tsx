@@ -775,6 +775,21 @@ export default function Planner() {
             </div>
           </div>
 
+          {/* Continue to Withdrawals Block */}
+          {(activeBeneficiaryResult?.projections.length ?? 0) > 0 && (
+            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6 hover-elevate print:hidden">
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">Ready to plan withdrawals?</h3>
+                <p className="text-sm text-muted-foreground mt-1 max-w-xl">
+                  Take {activeBeneficiary.name}'s projected school-start balance of {formatCurrency(activeBeneficiaryResult?.projectedBalanceAtSchoolStart || 0)} and see how to optimize the draw down to minimize taxes.
+                </p>
+              </div>
+              <Button onClick={handleContinueToWithdrawals} size="lg" className="shrink-0 group">
+                Continue to Withdrawal Planner <ChevronRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </div>
+          )}
+
           {/* Chart */}
           <div className="bg-card border rounded-2xl p-6 shadow-sm">
             <h3 className="text-lg font-semibold mb-6 text-foreground">{activeBeneficiary.name}'s Growth Projection</h3>
@@ -868,20 +883,6 @@ export default function Planner() {
             </div>
           )}
 
-          {/* Continue to Withdrawals Block */}
-          {(activeBeneficiaryResult?.projections.length ?? 0) > 0 && (
-            <div className="mt-8 bg-primary/5 border border-primary/20 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6 hover-elevate">
-              <div>
-                <h3 className="text-lg font-semibold text-foreground">Ready to plan withdrawals?</h3>
-                <p className="text-sm text-muted-foreground mt-1 max-w-xl">
-                  Take {activeBeneficiary.name}'s projected school-start balance of {formatCurrency(activeBeneficiaryResult?.projectedBalanceAtSchoolStart || 0)} and see how to optimize the draw down to minimize taxes.
-                </p>
-              </div>
-              <Button onClick={handleContinueToWithdrawals} size="lg" className="shrink-0 group">
-                Continue to Withdrawal Planner <ChevronRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </Button>
-            </div>
-          )}
         </div>
       </div>
 

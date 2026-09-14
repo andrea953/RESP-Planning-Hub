@@ -29,6 +29,7 @@ export function Shell({ children }: ShellProps) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const printCurrentPage = () => window.print();
+  const currentPageTitle = navItems.find((item) => item.href === location)?.label ?? 'RESP Planning Hub';
 
   return (
     <div className="min-h-[100dvh] flex flex-col md:flex-row bg-background">
@@ -117,7 +118,20 @@ export function Shell({ children }: ShellProps) {
 
       {/* Main Content */}
       <main className="print-content flex-1 flex flex-col overflow-y-auto w-full max-w-[1200px] mx-auto p-4 md:p-8 lg:p-12">
+        <header className="print-document-header hidden" aria-hidden="true">
+          <div className="flex items-center gap-4">
+            <img src="/modern-cents-logo.png" alt="" className="h-11 w-auto object-contain" />
+            <div>
+              <p className="text-lg font-bold text-foreground">RESP Planning Hub</p>
+              <p className="text-sm text-muted-foreground">{currentPageTitle}</p>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">Modern Cents · Educational planning document</p>
+        </header>
         {children}
+        <footer className="print-document-footer hidden" aria-hidden="true">
+          Educational purposes only. This document is not personalized financial, tax, or legal advice. Confirm current tuition, grant, tax, and plan rules before acting.
+        </footer>
       </main>
     </div>
   );
