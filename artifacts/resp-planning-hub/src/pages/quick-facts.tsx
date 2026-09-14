@@ -20,7 +20,36 @@ export default function QuickFacts() {
         </AlertDescription>
       </Alert>
 
-      <section className="space-y-6">
+      <nav aria-labelledby="resp-basics-contents" className="rounded-2xl border bg-card p-5 shadow-sm">
+        <div className="flex items-center gap-2">
+          <FileText className="h-5 w-5 text-primary" />
+          <h2 id="resp-basics-contents" className="text-lg font-semibold text-foreground">On this page</h2>
+        </div>
+        <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {[
+            ['roles', 'Key roles in an RESP'],
+            ['choosing-a-plan', 'Choosing an RESP plan'],
+            ['contributions-and-cesg', 'Contributions and CESG grants'],
+            ['withdrawals', 'Withdrawals: EAPs and contributions'],
+            ['plans-change', 'If education plans change'],
+            ['closing-options', 'Closing, transferring, or using funds outside education'],
+            ['us-529-plans', 'Using a U.S. 529 plan at a Canadian school'],
+          ].map(([id, label], index) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                data-testid={`link-contents-${id}`}
+                className="group flex h-full items-start gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span className="mt-0.5 font-semibold text-primary">{index + 1}.</span>
+                <span className="group-hover:underline">{label}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <section id="roles" className="space-y-6 scroll-mt-6">
         <h2 className="text-2xl font-semibold flex items-center gap-2">
           <Users className="h-6 w-6 text-primary" />
           Key Roles in an RESP
@@ -53,7 +82,7 @@ export default function QuickFacts() {
         </div>
       </section>
 
-      <section className="space-y-6">
+      <section id="choosing-a-plan" className="space-y-6 scroll-mt-6">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <h2 className="text-2xl font-semibold flex items-center gap-2">
@@ -174,7 +203,7 @@ export default function QuickFacts() {
         </Alert>
       </section>
 
-      <section className="space-y-6">
+      <section id="contributions-and-cesg" className="space-y-6 scroll-mt-6">
         <h2 className="text-2xl font-semibold flex items-center gap-2">
           <Landmark className="h-6 w-6 text-primary" />
           Contributions & CESG Grants
@@ -211,7 +240,7 @@ export default function QuickFacts() {
         </Card>
       </section>
 
-      <section className="space-y-6">
+      <section id="withdrawals" className="space-y-6 scroll-mt-6">
         <h2 className="text-2xl font-semibold flex items-center gap-2">
           <FileText className="h-6 w-6 text-primary" />
           Withdrawals (EAPs vs ROCs)
@@ -232,7 +261,7 @@ export default function QuickFacts() {
         </div>
       </section>
 
-      <section className="space-y-6">
+      <section id="plans-change" className="space-y-6 scroll-mt-6">
         <div className="flex items-start gap-3">
           <div className="rounded-lg bg-primary/10 p-2.5 mt-0.5">
             <CalendarClock className="h-5 w-5 text-primary" />

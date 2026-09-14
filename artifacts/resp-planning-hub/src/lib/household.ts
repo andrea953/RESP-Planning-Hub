@@ -7,6 +7,12 @@ export interface BeneficiaryAllocation extends CalculatorAssumptions {
   name: string;
   // We'll store active scenario on the beneficiary to persist it
   activeScenarioId?: string;
+  birthDate?: string;
+  basicCESGToDate?: number;
+  currentYearContributions?: number;
+  currentYearBasicCESG?: number;
+  lastContributionDate?: string;
+  lastGrantDate?: string;
 }
 
 export interface RESPAccount {
@@ -62,6 +68,12 @@ export const defaultBeneficiary: Omit<BeneficiaryAllocation, 'id' | 'name'> = {
   priorContributions: 0,
   priorCESG: 0,
   activeScenarioId: 'annual_grant',
+  birthDate: `${new Date().getFullYear()}-01-01`,
+  basicCESGToDate: 0,
+  currentYearContributions: 0,
+  currentYearBasicCESG: 0,
+  lastContributionDate: '',
+  lastGrantDate: '',
 };
 
 export const defaultHouseholdState: HouseholdState = {
@@ -158,12 +170,19 @@ export function validateHouseholdState(state: any): HouseholdState {
     }
     
     // Ensure every beneficiary has required fields
-    const validBeneficiaries = beneficiaries.map((ben: any) => ({
-      ...defaultBeneficiary,
-      ...ben, // overwrite defaults with saved values
-      id: ben.id || generateId(),
-      name: ben.name || 'Child'
-    }));
+    const validBeneficiaries = beneficiaries.map((ben: any) => {
+      const b = {
+        ...defaultBeneficiary,
+        ...ben, // overwrite defaults with saved values
+        id: ben.id || generateId(),
+        name: ben.name || 'Child'
+      };
+      // Migrate priorCESG to basicCESGToDate if basicCESGToDate is newly added
+      if (b.basicCESGToDate === 0 && b.priorCESG > 0 && ben.basicCESGToDate === undefined) {
+        b.basicCESGToDate = b.priorCESG;
+      }
+      return b;
+    });
 
     if (validBeneficiaries.length === 0) {
       validBeneficiaries.push({

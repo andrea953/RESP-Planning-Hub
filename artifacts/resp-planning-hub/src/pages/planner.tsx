@@ -12,6 +12,7 @@ import {
 import { CalculatorAssumptions } from '@/lib/calculator';
 import { useLocation } from 'wouter';
 import { createTransferPayload, TRANSFER_STORAGE_KEY } from '@/lib/planner-transfer';
+import { calculateCESGSchedule, CESGScheduleInput } from '@/lib/cesg-schedule';
 
 // Formatted input wrapper to avoid missing UI components
 function Label({ children, htmlFor, className }: { children: React.ReactNode; htmlFor?: string; className?: string }) {
@@ -160,6 +161,20 @@ export default function Planner() {
     }));
   };
 
+  const handleStringChange = (field: keyof BeneficiaryAllocation) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateBeneficiary(prev => {
+      const next = { ...prev, [field]: e.target.value };
+      if (field === 'birthDate' && e.target.value) {
+        const birthDateObj = new Date(e.target.value);
+        if (!isNaN(birthDateObj.getTime())) {
+          const currentYear = new Date().getFullYear();
+          next.childAge = Math.max(0, currentYear - birthDateObj.getFullYear());
+        }
+      }
+      return next;
+    });
+  };
+
   const handleNumChange = (field: keyof BeneficiaryAllocation) => (e: React.ChangeEvent<HTMLInputElement>) => {
     updateBeneficiary(prev => {
       const next = { ...prev, [field]: parseFloat(e.target.value) || 0 };
@@ -301,6 +316,17 @@ export default function Planner() {
     "Growth": p.endBalance - p.cumulativeContributions - p.cumulativeCESG,
     Total: p.endBalance
   })) || [];
+
+  const cesgSchedule = useMemo(() => {
+    if (!activeBeneficiary || !activeBeneficiary.birthDate) return null;
+    return calculateCESGSchedule({
+      birthDate: activeBeneficiary.birthDate,
+      basicCESGToDate: activeBeneficiary.basicCESGToDate ?? activeBeneficiary.priorCESG ?? 0,
+      currentYearContributions: activeBeneficiary.currentYearContributions ?? 0,
+      currentYearBasicCESG: activeBeneficiary.currentYearBasicCESG ?? 0,
+      lifetimeContributionsToDate: activeBeneficiary.priorContributions ?? 0
+    });
+  }, [activeBeneficiary]);
 
   if (!isLoaded) return null;
 
@@ -533,6 +559,12 @@ export default function Planner() {
                   <Input id="childAge" type="number" min="0" max="17" value={activeBeneficiary.childAge} onChange={handleNumChange('childAge')} />
                 </div>
                 <div className="space-y-1.5">
+                  <Label htmlFor="birthDate">Birth Date</Label>
+                  <Input id="birthDate" type="date" value={activeBeneficiary.birthDate} onChange={handleStringChange('birthDate')} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
                   <Label htmlFor="educationStartAge">School Start Age</Label>
                   <Input id="educationStartAge" type="number" min={activeBeneficiary.childAge} max="25" value={activeBeneficiary.educationStartAge} onChange={handleNumChange('educationStartAge')} />
                 </div>
@@ -632,14 +664,40 @@ export default function Planner() {
               
               {showAdvanced && (
                 <div className="mt-4 p-4 bg-muted/30 rounded-lg space-y-4 border border-border animate-in slide-in-from-top-2">
+                  <div className="text-xs text-muted-foreground italic bg-muted/50 p-2 rounded border border-border">Note: Invalid negative values are treated as zero for estimates.</div>
                   <div className="grid grid-cols-2 gap-4 border-b pb-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="priorContributions" className="text-xs">Prior Lifetime Contribs ($)</Label>
-                      <Input id="priorContributions" type="number" value={activeBeneficiary.priorContributions} onChange={handleNumChange('priorContributions')} />
+                      <Label htmlFor="priorContributions" className="text-xs">Lifetime contributions to date ($)</Label>
+                      <Input id="priorContributions" type="number" min="0" value={activeBeneficiary.priorContributions} onChange={handleNumChange('priorContributions')} />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="priorCESG" className="text-xs">Prior Lifetime CESG ($)</Label>
-                      <Input id="priorCESG" type="number" value={activeBeneficiary.priorCESG} onChange={handleNumChange('priorCESG')} />
+                      <Label htmlFor="basicCESGToDate" className="text-xs">Recorded basic CESG to date ($)</Label>
+                      <Input id="basicCESGToDate" type="number" min="0" value={activeBeneficiary.basicCESGToDate ?? activeBeneficiary.priorCESG} onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        updateBeneficiary(b => ({ ...b, basicCESGToDate: val, priorCESG: val }));
+                      }} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 border-b pb-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="currentYearContributions" className="text-xs">Current-year contributions ($)</Label>
+                      <Input id="currentYearContributions" type="number" min="0" value={activeBeneficiary.currentYearContributions} onChange={handleNumChange('currentYearContributions')} />
+                      <p className="text-[10px] text-muted-foreground leading-tight">Must already be included in lifetime contributions to date.</p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="currentYearBasicCESG" className="text-xs">Current-year basic CESG ($)</Label>
+                      <Input id="currentYearBasicCESG" type="number" min="0" value={activeBeneficiary.currentYearBasicCESG} onChange={handleNumChange('currentYearBasicCESG')} />
+                      <p className="text-[10px] text-muted-foreground leading-tight">Must already be included in recorded basic CESG to date.</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 border-b pb-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="lastContributionDate" className="text-xs">Last contribution date</Label>
+                      <Input id="lastContributionDate" type="date" value={activeBeneficiary.lastContributionDate} onChange={handleStringChange('lastContributionDate')} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="lastGrantDate" className="text-xs">Last grant deposit date</Label>
+                      <Input id="lastGrantDate" type="date" value={activeBeneficiary.lastGrantDate} onChange={handleStringChange('lastGrantDate')} />
                     </div>
                   </div>
                   <div className="space-y-1.5">
@@ -826,6 +884,147 @@ export default function Planner() {
           )}
         </div>
       </div>
+
+      {/* CESG Schedule Section */}
+      {cesgSchedule && (
+        <section className="bg-card border rounded-2xl p-6 shadow-sm mt-8 space-y-6 animate-in fade-in zoom-in-95">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b pb-4">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground">CESG Grant History & Catch-Up Schedule</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Educational estimate for Basic CESG room based on birth year.
+              </p>
+            </div>
+            <a 
+              href="https://www.canada.ca/en/services/benefits/education/education-savings/savings-grant/eligibility.html" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="inline-flex items-center text-sm font-medium text-primary hover:underline bg-primary/10 px-3 py-1.5 rounded-full"
+            >
+              Verify Government Eligibility <ChevronRight className="ml-1 h-3 w-3" />
+            </a>
+          </div>
+
+          {cesgSchedule.summary.error ? (
+            <div className="bg-destructive/10 text-destructive p-4 rounded-xl flex items-center gap-3">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              <p className="text-sm font-medium">{cesgSchedule.summary.error}</p>
+            </div>
+          ) : (
+            <>
+              {/* Recorded history strip */}
+              <div className="mb-6 bg-muted/20 border rounded-xl p-4">
+                <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><Clock3 className="h-4 w-4 text-primary" /> Recorded History</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                  <div>
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5">Lifetime Contribs</p>
+                    <p className="text-sm font-semibold">{formatCurrency(activeBeneficiary.priorContributions || 0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5">Basic CESG to Date</p>
+                    <p className="text-sm font-semibold">{formatCurrency(activeBeneficiary.basicCESGToDate ?? activeBeneficiary.priorCESG ?? 0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5">Current-Yr Contribs</p>
+                    <p className="text-sm font-semibold">{formatCurrency(activeBeneficiary.currentYearContributions || 0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5">Current-Yr CESG</p>
+                    <p className="text-sm font-semibold">{formatCurrency(activeBeneficiary.currentYearBasicCESG || 0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5">Last Contrib Date</p>
+                    <p className="text-sm font-semibold">{activeBeneficiary.lastContributionDate || <span className="text-muted-foreground italic font-normal">Not recorded</span>}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-0.5">Last Grant Date</p>
+                    <p className="text-sm font-semibold">{activeBeneficiary.lastGrantDate || <span className="text-muted-foreground italic font-normal">Not recorded</span>}</p>
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-3 italic">
+                  * Transaction dates are for context only and do not determine grant room. Grant deposits may lag contributions.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div className="p-4 rounded-xl bg-muted/30 border">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">Accrued Room</p>
+                  <p className="text-xl font-bold">{formatCurrency(cesgSchedule.summary.estimatedBasicRoomAccrued)}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-muted/30 border">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">Recorded CESG</p>
+                  <p className="text-xl font-bold">{formatCurrency(cesgSchedule.summary.recordedBasicCESG)}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-primary/5 border border-primary/20">
+                  <p className="text-xs font-medium text-primary mb-1">Est. Unused Room</p>
+                  <p className="text-xl font-bold text-primary">{formatCurrency(cesgSchedule.summary.estimatedUnusedRoom)}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-primary/5 border border-primary/20">
+                  <p className="text-xs font-medium text-primary mb-1" title="Projected New Basic CESG">Proj. New CESG</p>
+                  <p className="text-xl font-bold text-primary">{formatCurrency(cesgSchedule.summary.projectedNewBasicCESG)}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-muted/30 border">
+                  <p className="text-xs font-medium text-muted-foreground mb-1" title="Projected Contributions Needed">Contribs Needed</p>
+                  <p className="text-xl font-bold">{formatCurrency(cesgSchedule.summary.projectedContributionsNeeded)}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-muted/30 border">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">Proj. Lifetime CESG</p>
+                  <p className="text-xl font-bold">{formatCurrency(cesgSchedule.summary.projectedLifetimeBasicCESG)} <span className="text-[10px] font-normal opacity-70">/ 7.2k</span></p>
+                </div>
+              </div>
+
+              {cesgSchedule.schedule.length > 0 ? (
+                <div className="border rounded-xl overflow-x-auto print-content">
+                  <table className="w-full text-sm text-left whitespace-nowrap min-w-[900px]">
+                    <thead className="bg-muted text-muted-foreground text-xs uppercase">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">Year / Age</th>
+                        <th className="px-4 py-3 font-medium text-right bg-primary/5 border-l border-r border-primary/10">Contributed<br/><span className="text-[10px] font-normal lowercase">(Current yr)</span></th>
+                        <th className="px-4 py-3 font-medium text-right" title="Recommended Additional Contribution">Rec. Add'l<br/>Contrib</th>
+                        <th className="px-4 py-3 font-medium text-right">Expected<br/>New CESG</th>
+                        <th className="px-4 py-3 font-medium text-right">Catch-Up<br/>Used</th>
+                        <th className="px-4 py-3 font-medium text-right">Cumul.<br/>CESG</th>
+                        <th className="px-4 py-3 font-medium text-right">Est. Unused<br/>Room After</th>
+                        <th className="px-4 py-3 font-medium text-right">Lifetime CESG<br/>Remaining</th>
+                        <th className="px-4 py-3 font-medium text-right w-[150px]">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {cesgSchedule.schedule.map(row => (
+                        <tr key={row.year} className="hover:bg-muted/50 transition-colors">
+                          <td className="px-4 py-3 font-medium">{row.year} <span className="text-muted-foreground font-normal ml-1">(Age {row.age})</span></td>
+                          <td className="px-4 py-3 text-right bg-primary/5 border-l border-r border-primary/10">
+                            {row.year === new Date().getFullYear() ? formatCurrency(row.alreadyContributed) : '-'}
+                          </td>
+                          <td className="px-4 py-3 text-right font-medium text-foreground">{formatCurrency(row.recommendedAdditionalContribution)}</td>
+                          <td className="px-4 py-3 text-right text-primary font-medium">{formatCurrency(row.expectedAdditionalBasicCESG)}</td>
+                          <td className="px-4 py-3 text-right">{formatCurrency(row.catchUpCESGUsed)}</td>
+                          <td className="px-4 py-3 text-right">{formatCurrency(row.cumulativeBasicCESG)}</td>
+                          <td className="px-4 py-3 text-right">{formatCurrency(row.estimatedUnusedRoomAfterYear)}</td>
+                          <td className="px-4 py-3 text-right">{formatCurrency(row.lifetimeCESGRemaining)}</td>
+                          <td className="px-4 py-2 text-xs text-muted-foreground max-w-[150px] whitespace-normal">
+                            {row.status ? <span className="text-orange-500 font-medium flex gap-1"><AlertTriangle className="h-3 w-3 shrink-0 mt-0.5"/> {row.status}</span> : 'Eligible'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center p-8 text-muted-foreground border rounded-xl bg-muted/20">
+                  <ShieldCheck className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  No future eligible years or basic CESG room remaining.
+                </div>
+              )}
+
+              <div className="bg-muted/30 p-4 rounded-xl text-xs text-muted-foreground space-y-2 border">
+                <p><strong>Educational Estimate Only:</strong> This calculator estimates basic CESG room based on birth year. It assumes Canadian residency and eligibility for all years since birth (or 1998, whichever is later). It does not track provincial grants or the Canada Learning Bond (CLB).</p>
+                <p><strong>Catch-up Rules:</strong> You can carry forward unused basic CESG room, but you can only catch up one year at a time. This means the maximum basic CESG in a year is $1,000 (requiring a $5,000 contribution). <strong>Promoter verification required:</strong> Always confirm exact accumulated room and limits with your financial institution or the CRA before making large deposits.</p>
+              </div>
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }
