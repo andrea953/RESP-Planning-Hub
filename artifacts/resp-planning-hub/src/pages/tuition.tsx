@@ -1,4 +1,4 @@
-import { GraduationCap, TrendingUp, AlertCircle, BookOpen, MapPin, Globe, Landmark, ArrowRight, Info } from 'lucide-react';
+import { GraduationCap, TrendingUp, AlertCircle, BookOpen, MapPin, Globe, Landmark, ArrowRight, Info, ExternalLink } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Link } from 'wouter';
@@ -136,6 +136,71 @@ export default function Tuition() {
             </div>
           </CardContent>
         </Card>
+      </section>
+
+      <section className="rounded-2xl border border-primary/20 bg-primary/5 p-6 md:p-8 shadow-sm" aria-labelledby="tuition-sources-heading">
+        <div className="flex items-start gap-3">
+          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+            <BookOpen className="h-5 w-5 text-primary" />
+          </div>
+          <div className="space-y-1">
+            <h2 id="tuition-sources-heading" className="text-2xl font-semibold">Tuition rate sources</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              The planning bands above are rounded ranges prepared for comparison, not a direct copy of one official table. These sources provide the current national and provincial reference points used to sense-check the ranges.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <a
+            href="https://www150.statcan.gc.ca/n1/daily-quotidien/250910/dq250910d-eng.htm"
+            target="_blank"
+            rel="noreferrer"
+            data-testid="link-tuition-source-statcan-release"
+            className="group rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-card/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span className="flex items-start justify-between gap-3">
+              <span className="font-semibold text-foreground group-hover:text-primary">Statistics Canada: 2025/2026 tuition release</span>
+              <ExternalLink className="h-4 w-4 shrink-0 text-primary" />
+            </span>
+            <span className="mt-2 block text-sm text-muted-foreground">National context and average Canadian undergraduate and graduate tuition.</span>
+          </a>
+
+          <a
+            href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3710004501"
+            target="_blank"
+            rel="noreferrer"
+            data-testid="link-tuition-source-statcan-table"
+            className="group rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-card/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span className="flex items-start justify-between gap-3">
+              <span className="font-semibold text-foreground group-hover:text-primary">Statistics Canada Table 37-10-0045-01</span>
+              <ExternalLink className="h-4 w-4 shrink-0 text-primary" />
+            </span>
+            <span className="mt-2 block text-sm text-muted-foreground">Canadian and international tuition fees by level of study and province.</span>
+          </a>
+
+          <a
+            href="https://ouvert.canada.ca/data/dataset/ca84249b-2d6a-495c-846e-865a738fedc7"
+            target="_blank"
+            rel="noreferrer"
+            data-testid="link-tuition-source-open-data"
+            className="group rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-card/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span className="flex items-start justify-between gap-3">
+              <span className="font-semibold text-foreground group-hover:text-primary">Government of Canada open-data record</span>
+              <ExternalLink className="h-4 w-4 shrink-0 text-primary" />
+            </span>
+            <span className="mt-2 block text-sm text-muted-foreground">Underlying weighted-average undergraduate tuition data by geography and field of study.</span>
+          </a>
+        </div>
+
+        <div className="mt-5 flex items-start gap-2 text-xs text-muted-foreground">
+          <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+          <p>
+            Statistics Canada’s 2025/2026 release was updated September 10, 2025. Rates can change by academic year, institution, program, course load, and residency. Check the school’s current fee schedule before using a figure for a savings target.
+          </p>
+        </div>
       </section>
 
       <section className="space-y-6">
