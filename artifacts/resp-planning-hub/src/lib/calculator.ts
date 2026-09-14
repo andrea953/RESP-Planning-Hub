@@ -5,6 +5,7 @@ export interface CalculatorAssumptions {
   contributionAmount: number;
   contributionFrequency: 'monthly' | 'annual';
   expectedReturn: number; // percentage, e.g. 5
+  glidepathEndReturn?: number; // percentage in the final year before school
   tuitionInflation: number; // percentage, e.g. 3
   currentAnnualCost: number;
   yearsOfStudy: number;
@@ -24,6 +25,7 @@ export interface YearProjection {
   familyContribution: number;
   cesgReceived: number;
   investmentGrowth: number;
+  annualReturnRate: number;
   endBalance: number;
   cumulativeContributions: number;
   cumulativeCESG: number;
@@ -63,7 +65,6 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
   childAge = Math.max(0, childAge);
   educationStartAge = Math.max(childAge, educationStartAge);
   
-  const returnRate = expectedReturn / 100;
   const inflationRate = tuitionInflation / 100;
   const cesgRate = basicCESGRate / 100;
 
@@ -81,6 +82,13 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
 
   for (let age = childAge; age < educationStartAge; age++) {
     const yearIndex = age - childAge;
+    const projectionYears = educationStartAge - childAge;
+    const hasGlidepath = assumptions.glidepathEndReturn !== undefined;
+    const glidepathProgress = projectionYears > 1 ? yearIndex / (projectionYears - 1) : 1;
+    const annualReturnPercent = hasGlidepath
+      ? expectedReturn + (assumptions.glidepathEndReturn! - expectedReturn) * glidepathProgress
+      : expectedReturn;
+    const returnRate = annualReturnPercent / 100;
     const startBalance = balance;
     
     // Determine contribution
@@ -123,6 +131,7 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
       familyContribution: actualContribution,
       cesgReceived: actualCESG,
       investmentGrowth: growth,
+      annualReturnRate: annualReturnPercent,
       endBalance: endBalance,
       cumulativeContributions: currentAccumulatedContributions,
       cumulativeCESG: currentAccumulatedCESG

@@ -127,4 +127,31 @@ describe('calculateRESP', () => {
     // Can only receive 200 more CESG
     expect(result.totalCESG).toBe(200);
   });
+
+  it('applies a linear return glidepath through the final savings year', () => {
+    const result = calculateRESP({
+      ...defaultAssumptions,
+      childAge: 14,
+      educationStartAge: 18,
+      expectedReturn: 6,
+      glidepathEndReturn: 2,
+    });
+
+    expect(result.projections.map(year => year.annualReturnRate)).toEqual([
+      6,
+      6 - 4 / 3,
+      6 - 8 / 3,
+      2,
+    ]);
+  });
+
+  it('keeps a flat return when no glidepath is selected', () => {
+    const result = calculateRESP({
+      ...defaultAssumptions,
+      childAge: 16,
+      educationStartAge: 18,
+    });
+
+    expect(result.projections.map(year => year.annualReturnRate)).toEqual([5, 5]);
+  });
 });

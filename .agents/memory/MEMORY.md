@@ -1,1 +1,2 @@
 - [Family RESP balance allocation](family-resp-allocation.md) — estimate beneficiary balances from attributable contributions and grants; treat the account’s assets as pooled.
+- [Savings return glidepath](savings-return-glidepath.md) — glidepaths are optional and linear from today’s return to the final pre-school year.

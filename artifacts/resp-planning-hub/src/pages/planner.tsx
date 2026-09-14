@@ -731,6 +731,43 @@ export default function Planner() {
                   <Input id="tuitionInflation" type="number" min="0" max="10" step="0.1" value={activeBeneficiary.tuitionInflation} onChange={handleNumChange('tuitionInflation')} />
                 </div>
               </div>
+              <div className="rounded-xl border bg-muted/30 p-4 space-y-3">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+                    checked={activeBeneficiary.glidepathEndReturn !== undefined}
+                    onChange={(e) => updateBeneficiary(b => ({
+                      ...b,
+                      glidepathEndReturn: e.target.checked ? Math.min(b.expectedReturn, 2) : undefined
+                    }))}
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-foreground">Use a savings return glidepath</span>
+                    <span className="block text-xs text-muted-foreground mt-1">
+                      Gradually reduce the assumed return as school approaches.
+                    </span>
+                  </span>
+                </label>
+                {activeBeneficiary.glidepathEndReturn !== undefined && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="glidepathEndReturn">Return in final year before school (%)</Label>
+                    <Input
+                      id="glidepathEndReturn"
+                      type="number"
+                      min="0"
+                      max="15"
+                      step="0.1"
+                      value={activeBeneficiary.glidepathEndReturn}
+                      onChange={handleNumChange('glidepathEndReturn')}
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      The planner changes the annual rate linearly from {activeBeneficiary.expectedReturn}% today
+                      to {activeBeneficiary.glidepathEndReturn}% in the final projection year.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="pt-2">
@@ -941,6 +978,7 @@ export default function Planner() {
                       <th className="px-4 py-3 font-medium text-right">Start Bal</th>
                       <th className="px-4 py-3 font-medium text-right">Contrib</th>
                       <th className="px-4 py-3 font-medium text-right">CESG</th>
+                      <th className="px-4 py-3 font-medium text-right">Return</th>
                       <th className="px-4 py-3 font-medium text-right">Growth</th>
                       <th className="px-4 py-3 font-medium text-right">End Bal</th>
                     </tr>
@@ -953,6 +991,7 @@ export default function Planner() {
                         <td className="px-4 py-3 text-right">{formatCurrency(p.startBalance)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(p.familyContribution)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(p.cesgReceived)}</td>
+                        <td className="px-4 py-3 text-right">{p.annualReturnRate.toFixed(1)}%</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(p.investmentGrowth)}</td>
                         <td className="px-4 py-3 text-right font-medium">{formatCurrency(p.endBalance)}</td>
                       </tr>
