@@ -96,13 +96,43 @@ export default function WithdrawalPlanner() {
             <h2 className="text-xl font-semibold text-foreground">A balanced approach to withdrawals</h2>
             <p className="text-sm text-muted-foreground mt-1 max-w-3xl leading-relaxed">
               When drawing down an RESP, funds come from two distinct buckets: your own <strong>Contributions (PSE)</strong>, which are returned tax-free, and <strong>Grants & Growth (EAP)</strong>, which are taxable to the student. 
-              Because students typically have low income during school, you can use their basic personal tax exemption (a "low-tax threshold") to absorb the taxable EAP withdrawals without paying tax.
+              Students may owe little or no tax on EAP income depending on their total income, available credits, province, and personal circumstances.
             </p>
           </div>
         </div>
         <div className="rounded-xl bg-primary/5 border border-primary/15 px-4 py-3 text-sm text-muted-foreground">
           <span className="font-semibold text-foreground">Note:</span>{' '}
           The default low-tax threshold is an estimate. This app does not calculate actual taxes, and rules vary by province and individual situation. Always consult a tax professional.
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="RESP withdrawal tax treatment">
+          <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Generally taxable to the student</p>
+            <h3 className="font-semibold text-foreground mt-1">EAP: grants and investment growth</h3>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+              Educational Assistance Payments include government grants and accumulated investment income. The promoter generally issues the student a T4A for this income.
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-muted/30 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-foreground">Generally not taxable</p>
+            <h3 className="font-semibold text-foreground mt-1">PSE: original contributions</h3>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+              Post-Secondary Education withdrawals return the subscriber’s original RESP contributions. They are generally paid without income tax when plan and enrolment requirements are met.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Further reading</p>
+            <p className="text-sm font-medium text-foreground mt-1">Andrea’s guide to making RESP withdrawals</p>
+          </div>
+          <a
+            href="https://macleans.ca/education/student-hub/paying-for-it/resp-withdrawals/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center text-sm font-semibold text-primary hover:underline whitespace-nowrap"
+          >
+            Read the Maclean’s article <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+          </a>
         </div>
       </section>
 
@@ -248,16 +278,21 @@ export default function WithdrawalPlanner() {
           )}
           
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div className="bg-card border rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-medium text-muted-foreground mb-1">Total Funded</p>
               <p className="text-3xl font-bold text-foreground">{formatCurrency(results.totalEap + results.totalPse)}</p>
               <p className="text-xs text-muted-foreground mt-2">Against {formatCurrency(results.totalCost)} total cost</p>
             </div>
             <div className="bg-card border rounded-2xl p-5 shadow-sm">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Total EAP Used</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Taxable EAP</p>
               <p className="text-3xl font-bold text-primary">{formatCurrency(results.totalEap)}</p>
-              <p className="text-xs text-muted-foreground mt-2">Taxable to the student</p>
+              <p className="text-xs text-muted-foreground mt-2">Generally reported as student income</p>
+            </div>
+            <div className="bg-card border rounded-2xl p-5 shadow-sm">
+              <p className="text-sm font-medium text-muted-foreground mb-1">Non-taxable PSE</p>
+              <p className="text-3xl font-bold text-foreground">{formatCurrency(results.totalPse)}</p>
+              <p className="text-xs text-muted-foreground mt-2">Generally a return of contributions</p>
             </div>
             <div className={`border rounded-2xl p-5 shadow-sm ${results.totalShortfall === 0 ? 'bg-primary/5 border-primary/20' : 'bg-destructive/10 border-destructive/20'}`}>
               <p className="text-sm font-medium mb-1">
@@ -326,10 +361,10 @@ export default function WithdrawalPlanner() {
                       <th className="px-4 py-3 font-medium">Year</th>
                       <th className="px-4 py-3 font-medium text-right">Start Bal</th>
                       <th className="px-4 py-3 font-medium text-right">Eligible Cost</th>
-                      <th className="px-4 py-3 font-medium text-right text-primary">Suggest EAP</th>
-                      <th className="px-4 py-3 font-medium text-right">Suggest PSE</th>
+                      <th className="px-4 py-3 font-medium text-right text-primary">EAP (taxable)</th>
+                      <th className="px-4 py-3 font-medium text-right">PSE (not taxable)</th>
                       <th className="px-4 py-3 font-medium text-right text-destructive">Shortfall</th>
-                      <th className="px-4 py-3 font-medium text-right">Est. Student Inc.</th>
+                      <th className="px-4 py-3 font-medium text-right">Est. taxable income</th>
                       <th className="px-4 py-3 font-medium text-right">End Bal (PSE+EAP)</th>
                     </tr>
                   </thead>

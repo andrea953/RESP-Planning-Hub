@@ -6,6 +6,7 @@ import {
   Calculator, 
   GraduationCap, 
   Wallet,
+  Printer,
   Menu,
   X
 } from 'lucide-react';
@@ -19,31 +20,37 @@ interface ShellProps {
 const navItems = [
   { href: '/', label: 'Overview', icon: Home },
   { href: '/quick-facts', label: 'RESP Basics', icon: Lightbulb },
-  { href: '/planner', label: 'Savings Planner', icon: Calculator },
   { href: '/tuition', label: 'Provincial Tuition', icon: GraduationCap },
+  { href: '/planner', label: 'Savings Planner', icon: Calculator },
   { href: '/withdrawals', label: 'Withdrawal Planner', icon: Wallet },
 ];
 
 export function Shell({ children }: ShellProps) {
   const [location] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const printCurrentPage = () => window.print();
 
   return (
     <div className="min-h-[100dvh] flex flex-col md:flex-row bg-background">
       {/* Mobile Header */}
-      <div className="md:hidden flex items-center justify-between p-4 bg-card border-b z-20">
+      <div className="md:hidden flex items-center justify-between p-4 bg-card border-b z-20 print:hidden">
         <div className="flex items-center gap-2">
           <img src="/modern-cents-logo.png" alt="Modern Cents" className="h-8 object-contain" />
           <span className="font-semibold text-foreground">Planning Hub</span>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-          {mobileMenuOpen ? <X className="h-6 w-6 text-foreground" /> : <Menu className="h-6 w-6 text-foreground" />}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" onClick={printCurrentPage} aria-label="Print or save this page as a PDF">
+            <Printer className="h-5 w-5 text-foreground" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}>
+            {mobileMenuOpen ? <X className="h-6 w-6 text-foreground" /> : <Menu className="h-6 w-6 text-foreground" />}
+          </Button>
+        </div>
       </div>
 
       {/* Mobile Navigation Overlay */}
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 top-[65px] bg-background z-10 p-4 flex flex-col gap-2 overflow-y-auto">
+        <div className="md:hidden fixed inset-0 top-[65px] bg-background z-10 p-4 flex flex-col gap-2 overflow-y-auto print:hidden">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location === item.href;
@@ -67,7 +74,7 @@ export function Shell({ children }: ShellProps) {
       )}
 
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 border-r bg-card h-[100dvh] sticky top-0">
+      <aside className="hidden md:flex flex-col w-64 border-r bg-card h-[100dvh] sticky top-0 print:hidden">
         <div className="p-6">
           <div className="flex flex-col items-start gap-3">
             <img src="/modern-cents-logo.png" alt="Modern Cents Logo" className="h-10 object-contain" />
@@ -98,6 +105,10 @@ export function Shell({ children }: ShellProps) {
         </nav>
         
         <div className="p-6 mt-auto">
+          <Button variant="outline" className="w-full mb-5 gap-2" onClick={printCurrentPage}>
+            <Printer className="h-4 w-4" />
+            Print / Save PDF
+          </Button>
           <p className="text-xs text-muted-foreground leading-relaxed">
             Educational purposes only. Not personalized financial advice. Eligibility and limits vary.
           </p>
@@ -105,7 +116,7 @@ export function Shell({ children }: ShellProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col overflow-y-auto w-full max-w-[1200px] mx-auto p-4 md:p-8 lg:p-12">
+      <main className="print-content flex-1 flex flex-col overflow-y-auto w-full max-w-[1200px] mx-auto p-4 md:p-8 lg:p-12">
         {children}
       </main>
     </div>

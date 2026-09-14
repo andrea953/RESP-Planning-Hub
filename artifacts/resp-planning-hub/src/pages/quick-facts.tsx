@@ -117,7 +117,7 @@ export default function QuickFacts() {
 
         <div className="space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Management and contract structure</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card className="shadow-sm border-primary/20">
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg">Self-directed RESP</CardTitle>
@@ -129,6 +129,21 @@ export default function QuickFacts() {
                 </p>
                 <p>
                   It offers flexibility, but it also requires investment decisions and ongoing oversight. Confirm which grants and provincial incentives the provider supports.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Managed RESP</CardTitle>
+                <CardDescription>A professional manages the investments</CardDescription>
+              </CardHeader>
+              <CardContent className="text-muted-foreground text-sm leading-relaxed space-y-2">
+                <p>
+                  A managed RESP can be structured as an individual or family plan. A financial institution, portfolio manager, or digital investment service selects and maintains the investments based on the provider’s mandate and risk approach.
+                </p>
+                <p>
+                  This can reduce the subscriber’s day-to-day investment decisions. Compare advisory and fund fees, investment flexibility, risk changes as school approaches, supported grants, and access to planning support.
                 </p>
               </CardContent>
             </Card>

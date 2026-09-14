@@ -74,9 +74,16 @@ export default function Dashboard() {
           <p className="text-sm text-muted-foreground mb-4">
             This tool provides educational projections. For a holistic financial plan tailored to your family's unique situation, consult your Modern Cents advisor.
           </p>
-          <Button variant="secondary" className="w-full rounded-full">
-            Contact Advisor
-          </Button>
+          <a
+            href="https://www.moderncents.ca/contact/"
+            target="_blank"
+            rel="noreferrer"
+            className="block w-full"
+          >
+            <Button variant="secondary" className="w-full rounded-full">
+              Contact Planner
+            </Button>
+          </a>
         </div>
       </div>
     </div>

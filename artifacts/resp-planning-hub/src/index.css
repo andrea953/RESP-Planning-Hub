@@ -281,3 +281,71 @@
     inset: -1px;
   }
 }
+
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0.55in;
+  }
+
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 223 34% 16%;
+    --card: 0 0% 100%;
+    --muted: 220 20% 96%;
+    --muted-foreground: 221 15% 34%;
+    --border: 220 17% 82%;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: hsl(var(--foreground)) !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body {
+    overflow: visible !important;
+  }
+
+  .print-content {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-content button,
+  .print-content input,
+  .print-content select {
+    box-shadow: none !important;
+  }
+
+  .print-content button {
+    break-inside: avoid;
+  }
+
+  .print-content section,
+  .print-content article,
+  .print-content table,
+  .print-content [class*="rounded-2xl"],
+  .print-content [class*="rounded-xl"] {
+    break-inside: avoid;
+  }
+
+  .print-content table {
+    width: 100% !important;
+    font-size: 9pt;
+  }
+
+  .print-content a {
+    color: hsl(var(--foreground)) !important;
+    text-decoration: none !important;
+  }
+
+  .recharts-responsive-container {
+    min-height: 280px !important;
+  }
+}
