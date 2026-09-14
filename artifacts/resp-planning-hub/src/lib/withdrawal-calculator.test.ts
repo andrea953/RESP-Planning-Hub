@@ -81,6 +81,26 @@ describe('calculateWithdrawals', () => {
     expect(res.projections[2].inflatedCost).toBeCloseTo(11025);
   });
 
+  it('breaks out tuition and room and board while funding the combined cost', () => {
+    const res = calculateWithdrawals({
+      ...baseInputs,
+      yearsOfStudy: 2,
+      annualEligibleCosts: 0,
+      annualTuitionCosts: 12000,
+      annualRoomBoardCosts: 8000,
+      annualCostInflation: 5,
+    });
+
+    expect(res.projections[0].inflatedTuitionCost).toBe(12000);
+    expect(res.projections[0].inflatedRoomBoardCost).toBe(8000);
+    expect(res.projections[0].inflatedCost).toBe(20000);
+    expect(res.projections[1].inflatedTuitionCost).toBeCloseTo(12600);
+    expect(res.projections[1].inflatedRoomBoardCost).toBeCloseTo(8400);
+    expect(res.totalTuitionCost).toBeCloseTo(24600);
+    expect(res.totalRoomBoardCost).toBeCloseTo(16400);
+    expect(res.totalCost).toBeCloseTo(41000);
+  });
+
   it('respects the annual EAP override if provided', () => {
     const res = calculateWithdrawals({
       ...baseInputs,

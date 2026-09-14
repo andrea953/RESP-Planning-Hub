@@ -40,6 +40,8 @@ const defaultInputs: WithdrawalInputs = {
   studyStartYear: new Date().getFullYear(),
   yearsOfStudy: 4,
   annualEligibleCosts: 20000,
+  annualTuitionCosts: 12000,
+  annualRoomBoardCosts: 8000,
   annualCostInflation: 3,
   studentOtherTaxableIncome: 5000,
   lowTaxThreshold: 15000,
@@ -170,6 +172,39 @@ export default function WithdrawalPlanner() {
         </div>
       </section>
 
+      <section className="bg-card border rounded-2xl p-6 shadow-sm space-y-5">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Eligible education spending</p>
+          <h2 className="text-xl font-semibold text-foreground mt-1">What RESP money can help pay for</h2>
+          <p className="text-sm text-muted-foreground mt-2 max-w-4xl leading-relaxed">
+            EAPs are intended to help a beneficiary pursue eligible post-secondary education. The expense
+            must be reasonable and connected to the program. Your RESP promoter decides whether a withdrawal
+            request meets the plan and federal requirements and may ask for receipts.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[
+            ['School charges', 'Tuition, compulsory fees, and other required institutional charges.'],
+            ['Books and equipment', 'Textbooks, supplies, tools, computer equipment, and software needed for study.'],
+            ['Housing and food', 'Residence, rent, utilities, meal plans, and reasonable living costs while studying.'],
+            ['Transportation', 'Public transit, travel to school, and other reasonable transportation expenses.'],
+            ['Student support', 'Internet, accessibility supports, tutoring, and other costs that support the program.'],
+            ['Program-related costs', 'Fieldwork, placements, licensing, and other reasonable costs tied to enrolment.']
+          ].map(([title, description]) => (
+            <div key={title} className="rounded-xl border bg-muted/20 p-4">
+              <h3 className="font-semibold text-sm text-foreground">{title}</h3>
+              <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{description}</p>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/20 px-4 py-3 text-xs text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">Confirm before withdrawing:</strong> There is no single universal
+          expense list or automatic approval. Large or unusual EAP requests can require documentation. Contribution
+          withdrawals use different rules, but the beneficiary generally must still be eligible when they are paid
+          as a post-secondary education withdrawal.
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         {/* Left Column: Inputs */}
@@ -191,6 +226,9 @@ export default function WithdrawalPlanner() {
                 <div className="space-y-1.5">
                   <Label htmlFor="grantsAvailable">Grants $</Label>
                   <Input id="grantsAvailable" type="number" min="0" value={inputs.grantsAvailable} onChange={handleNumChange('grantsAvailable')} />
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Don’t know how much grant money is available? Ask your financial institution or RESP promoter for the beneficiary’s grant balance.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="growthAvailable">Growth $</Label>
@@ -213,13 +251,18 @@ export default function WithdrawalPlanner() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="annualEligibleCosts">Annual Cost $</Label>
-                  <Input id="annualEligibleCosts" type="number" min="0" value={inputs.annualEligibleCosts} onChange={handleNumChange('annualEligibleCosts')} />
+                  <Label htmlFor="annualTuitionCosts">Annual Tuition $</Label>
+                  <Input id="annualTuitionCosts" type="number" min="0" value={inputs.annualTuitionCosts || 0} onChange={handleNumChange('annualTuitionCosts')} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="annualCostInflation">Inflation %</Label>
-                  <Input id="annualCostInflation" type="number" min="0" step="0.1" value={inputs.annualCostInflation} onChange={handleNumChange('annualCostInflation')} />
+                  <Label htmlFor="annualRoomBoardCosts">Annual Room & Board $</Label>
+                  <Input id="annualRoomBoardCosts" type="number" min="0" value={inputs.annualRoomBoardCosts || 0} onChange={handleNumChange('annualRoomBoardCosts')} />
                 </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="annualCostInflation">Cost Inflation %</Label>
+                <Input id="annualCostInflation" type="number" min="0" step="0.1" value={inputs.annualCostInflation} onChange={handleNumChange('annualCostInflation')} />
+                <p className="text-xs text-muted-foreground">Applied to both tuition and room/board.</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="studyStatus">Study Status</Label>
@@ -317,6 +360,9 @@ export default function WithdrawalPlanner() {
               <p className="text-sm font-medium text-muted-foreground mb-1">Total Funded</p>
               <p className="text-3xl font-bold text-foreground">{formatCurrency(results.totalEap + results.totalPse)}</p>
               <p className="text-xs text-muted-foreground mt-2">Against {formatCurrency(results.totalCost)} total cost</p>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                {formatCurrency(results.totalTuitionCost)} tuition + {formatCurrency(results.totalRoomBoardCost)} room/board
+              </p>
             </div>
             <div className="bg-card border rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-medium text-muted-foreground mb-1">Taxable EAP</p>
@@ -394,7 +440,9 @@ export default function WithdrawalPlanner() {
                     <tr>
                       <th className="px-4 py-3 font-medium">Year</th>
                       <th className="px-4 py-3 font-medium text-right">Start Bal</th>
-                      <th className="px-4 py-3 font-medium text-right">Eligible Cost</th>
+                      <th className="px-4 py-3 font-medium text-right">Tuition</th>
+                      <th className="px-4 py-3 font-medium text-right">Room & Board</th>
+                      <th className="px-4 py-3 font-medium text-right">Total Cost</th>
                       <th className="px-4 py-3 font-medium text-right text-primary">EAP (taxable)</th>
                       <th className="px-4 py-3 font-medium text-right">PSE (not taxable)</th>
                       <th className="px-4 py-3 font-medium text-right text-destructive">Shortfall</th>
@@ -407,6 +455,8 @@ export default function WithdrawalPlanner() {
                       <tr key={p.year} className="hover:bg-muted/50 transition-colors">
                         <td className="px-4 py-3 font-medium whitespace-nowrap">{p.year} {p.exceedsInitialLimit && <span className="text-amber-500 ml-1" title="Exceeds initial period EAP limit">*</span>}</td>
                         <td className="px-4 py-3 text-right text-muted-foreground">{formatCurrency(p.startBalance)}</td>
+                        <td className="px-4 py-3 text-right">{formatCurrency(p.inflatedTuitionCost)}</td>
+                        <td className="px-4 py-3 text-right">{formatCurrency(p.inflatedRoomBoardCost)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(p.inflatedCost)}</td>
                         <td className="px-4 py-3 text-right font-semibold text-primary">{formatCurrency(p.suggestedEap)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(p.suggestedPse)}</td>

@@ -5,6 +5,8 @@ export interface WithdrawalInputs {
   studyStartYear: number;
   yearsOfStudy: number;
   annualEligibleCosts: number;
+  annualTuitionCosts?: number;
+  annualRoomBoardCosts?: number;
   annualCostInflation: number; // Percentage, e.g. 3 for 3%
   studentOtherTaxableIncome: number;
   lowTaxThreshold: number; 
@@ -23,6 +25,8 @@ export interface YearlyWithdrawal {
   startBalance: number;
   
   inflatedCost: number;
+  inflatedTuitionCost: number;
+  inflatedRoomBoardCost: number;
   
   suggestedEap: number;
   eapFromGrants: number;
@@ -51,6 +55,8 @@ export interface WithdrawalResults {
   totalPse: number;
   totalShortfall: number;
   totalCost: number;
+  totalTuitionCost: number;
+  totalRoomBoardCost: number;
 }
 
 export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResults {
@@ -60,7 +66,13 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
   const growthAvailable = Math.max(0, inputs.growthAvailable || 0);
   const studyStartYear = Math.max(2000, inputs.studyStartYear || 2024);
   const yearsOfStudy = Math.max(1, inputs.yearsOfStudy || 1);
-  const annualEligibleCosts = Math.max(0, inputs.annualEligibleCosts || 0);
+  const hasCostBreakdown =
+    inputs.annualTuitionCosts !== undefined || inputs.annualRoomBoardCosts !== undefined;
+  const annualTuitionCosts = Math.max(
+    0,
+    hasCostBreakdown ? inputs.annualTuitionCosts || 0 : inputs.annualEligibleCosts || 0
+  );
+  const annualRoomBoardCosts = Math.max(0, inputs.annualRoomBoardCosts || 0);
   const annualCostInflation = Math.max(0, inputs.annualCostInflation || 0);
   const studentOtherTaxableIncome = Math.max(0, inputs.studentOtherTaxableIncome || 0);
   const lowTaxThreshold = Math.max(0, inputs.lowTaxThreshold || 0);
@@ -80,7 +92,10 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
     const year = studyStartYear + i;
     
     // inflation
-    const inflatedCost = annualEligibleCosts * Math.pow(1 + annualCostInflation / 100, i);
+    const inflationFactor = Math.pow(1 + annualCostInflation / 100, i);
+    const inflatedTuitionCost = annualTuitionCosts * inflationFactor;
+    const inflatedRoomBoardCost = annualRoomBoardCosts * inflationFactor;
+    const inflatedCost = inflatedTuitionCost + inflatedRoomBoardCost;
     
     const startContributions = currentContributions;
     const startGrants = currentGrants;
@@ -142,6 +157,8 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
       startEapTotal,
       startBalance,
       inflatedCost,
+      inflatedTuitionCost,
+      inflatedRoomBoardCost,
       suggestedEap,
       eapFromGrants,
       eapFromGrowth,
@@ -165,5 +182,7 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
     totalPse: projections.reduce((sum, p) => sum + p.suggestedPse, 0),
     totalShortfall: projections.reduce((sum, p) => sum + p.shortfall, 0),
     totalCost: projections.reduce((sum, p) => sum + p.inflatedCost, 0),
+    totalTuitionCost: projections.reduce((sum, p) => sum + p.inflatedTuitionCost, 0),
+    totalRoomBoardCost: projections.reduce((sum, p) => sum + p.inflatedRoomBoardCost, 0),
   };
 }

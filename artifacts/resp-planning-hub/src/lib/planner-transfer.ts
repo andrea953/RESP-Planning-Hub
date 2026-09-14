@@ -40,6 +40,8 @@ export function createTransferPayload(
       studyStartYear,
       yearsOfStudy: assumptions.yearsOfStudy,
       annualEligibleCosts: assumptions.currentAnnualCost,
+      annualTuitionCosts: assumptions.currentAnnualCost,
+      annualRoomBoardCosts: 0,
       annualCostInflation: assumptions.tuitionInflation
     }
   };
@@ -66,7 +68,9 @@ export function parseTransferPayload(data: string | null): TransferPayload | nul
          validateNum(inputs.growthAvailable) &&
          validateNum(inputs.studyStartYear) &&
          validateNum(inputs.yearsOfStudy) &&
-         validateNum(inputs.annualEligibleCosts) &&
+          validateNum(inputs.annualEligibleCosts) &&
+          (inputs.annualTuitionCosts === undefined || validateNum(inputs.annualTuitionCosts)) &&
+          (inputs.annualRoomBoardCosts === undefined || validateNum(inputs.annualRoomBoardCosts)) &&
          validateNum(inputs.annualCostInflation)
        ) {
          return parsed;

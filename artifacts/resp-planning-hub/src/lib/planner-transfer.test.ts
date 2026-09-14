@@ -19,6 +19,8 @@ describe('planner-transfer', () => {
     expect(payload.mappedInputs.grantsAvailable).toBe(4000);
     expect(payload.mappedInputs.growthAvailable).toBe(76000);
     expect(payload.mappedInputs.annualEligibleCosts).toBe(20000);
+    expect(payload.mappedInputs.annualTuitionCosts).toBe(20000);
+    expect(payload.mappedInputs.annualRoomBoardCosts).toBe(0);
     
     const parsed = parseTransferPayload(JSON.stringify(payload));
     expect(parsed).toBeTruthy();
