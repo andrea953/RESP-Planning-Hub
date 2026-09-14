@@ -1,9 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { calculateWithdrawals, WithdrawalInputs } from '@/lib/withdrawal-calculator';
+import { parseTransferPayload, TransferPayload, TRANSFER_STORAGE_KEY } from '@/lib/planner-transfer';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
-import { AlertCircle, Wallet, Settings, ChevronDown, ChevronUp, AlertTriangle, ExternalLink } from 'lucide-react';
+import { AlertCircle, Wallet, Settings, ChevronDown, ChevronUp, AlertTriangle, ExternalLink, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 function Label({ children, htmlFor, className }: { children: React.ReactNode; htmlFor?: string; className?: string }) {
@@ -51,6 +52,24 @@ export default function WithdrawalPlanner() {
   const [inputs, setInputs] = useState<WithdrawalInputs>(defaultInputs);
   const [eapOverrideStr, setEapOverrideStr] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [importedData, setImportedData] = useState<TransferPayload | null>(null);
+
+  useEffect(() => {
+    const stored = localStorage.getItem(TRANSFER_STORAGE_KEY);
+    if (stored) {
+      const parsed = parseTransferPayload(stored);
+      if (parsed) {
+        setImportedData(parsed);
+        setInputs(prev => ({ ...prev, ...parsed.mappedInputs }));
+      }
+    }
+  }, []);
+
+  const clearImport = () => {
+    localStorage.removeItem(TRANSFER_STORAGE_KEY);
+    setImportedData(null);
+    setInputs(defaultInputs);
+  };
 
   const handleNumChange = (field: keyof WithdrawalInputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputs(prev => ({ ...prev, [field]: parseFloat(e.target.value) || 0 }));
@@ -86,6 +105,21 @@ export default function WithdrawalPlanner() {
           Coordinate your RESP withdrawals to maximize tax efficiency, limit student tax burdens, and fully fund education costs. 
         </p>
       </header>
+
+      {importedData && (
+        <div className="bg-primary/5 border border-primary/20 p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6 relative animate-in fade-in zoom-in-95">
+          <div className="flex-1">
+            <h3 className="font-semibold text-primary">Review imported amounts</h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Showing projected amounts for <strong>{importedData.sourceBeneficiaryName}</strong> in <strong>{importedData.sourceAccountName}</strong>. 
+              Your current RESP balances may contain a different mix of contributions, grants, and growth. Please check all imported amounts against your promoter statements before relying on this plan.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={clearImport} className="shrink-0">
+            <RefreshCw className="mr-2 h-4 w-4" /> Clear imported data
+          </Button>
+        </div>
+      )}
 
       <section className="bg-card border rounded-2xl p-6 shadow-sm space-y-5">
         <div className="flex gap-3">

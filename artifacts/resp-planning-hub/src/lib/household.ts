@@ -65,20 +65,7 @@ export const defaultBeneficiary: Omit<BeneficiaryAllocation, 'id' | 'name'> = {
 };
 
 export const defaultHouseholdState: HouseholdState = {
-  accounts: [
-    {
-      id: generateId(),
-      name: 'RESP 1',
-      type: 'Individual',
-      beneficiaries: [
-        {
-          id: generateId(),
-          name: 'Child 1',
-          ...defaultBeneficiary
-        }
-      ]
-    }
-  ]
+  accounts: []
 };
 
 export function calculateHousehold(state: HouseholdState): HouseholdResult {
@@ -157,7 +144,7 @@ export function findDuplicateBeneficiaryNames(state: HouseholdState): string[] {
 }
 
 export function validateHouseholdState(state: any): HouseholdState {
-  if (!state || typeof state !== 'object' || !Array.isArray(state.accounts) || state.accounts.length === 0) {
+  if (!state || typeof state !== 'object' || !Array.isArray(state.accounts)) {
     return defaultHouseholdState;
   }
   
@@ -193,10 +180,6 @@ export function validateHouseholdState(state: any): HouseholdState {
       beneficiaries: validBeneficiaries
     };
   }).filter(Boolean);
-
-  if (validAccounts.length === 0) {
-    return defaultHouseholdState;
-  }
 
   return { accounts: validAccounts as RESPAccount[] };
 }

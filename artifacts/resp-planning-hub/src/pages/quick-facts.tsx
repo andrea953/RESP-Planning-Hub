@@ -1,4 +1,4 @@
-import { Info, Users, Landmark, FileText, AlertCircle, CalendarClock, ArrowRightLeft, Wrench, UserRound, SlidersHorizontal } from 'lucide-react';
+import { Info, Users, Landmark, FileText, AlertCircle, CalendarClock, ArrowRightLeft, Wrench, UserRound, SlidersHorizontal, ExternalLink } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -283,22 +283,141 @@ export default function QuickFacts() {
           </Card>
         </div>
 
-        <Card className="border-amber-200 bg-amber-50/60 shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg">Closing or using funds outside education</CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground text-sm leading-relaxed space-y-3">
-            <p>
-              If an RESP is closed, original contributions are generally returned without tax, while grants such as the CESG and CLB are returned to the government. Investment income may be taxable and can carry an additional tax charge, subject to the rules and exceptions that apply.
-            </p>
-            <p>
-              A non-educational withdrawal of contributions can also trigger grant repayment. In some situations, investment income may be eligible for a transfer to an RRSP or an RDSP, but strict conditions apply, including plan age, beneficiary age, residency, available contribution room, and plan eligibility.
-            </p>
-            <p className="font-medium text-foreground">
+        <div id="closing-options" className="space-y-4 scroll-mt-6">
+          <h3 className="text-xl font-semibold text-foreground pt-4">Closing, transferring, or using funds outside education</h3>
+          <p className="text-muted-foreground">
+            If the beneficiary does not pursue post-secondary education, review options before closing the plan.
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className="shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">1. Keep the RESP open</CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm text-muted-foreground">
+                An RESP can generally stay open for up to 35 years after opening (with different rules for specified plans). The beneficiary may decide to go to school later.
+              </CardContent>
+            </Card>
+            
+            <Card className="shadow-sm">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">2. Change the beneficiary or transfer</CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm text-muted-foreground">
+                You may be able to change the beneficiary or transfer funds to another RESP, subject to beneficiary relationship rules, family-plan requirements, and incentive conditions.
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-6 space-y-4 border border-border rounded-xl p-5 bg-card">
+            <h4 className="font-semibold text-foreground">If you close the plan</h4>
+            <ul className="space-y-4 text-sm text-muted-foreground">
+              <li className="flex gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                <div>
+                  <strong className="text-foreground">Subscriber contributions</strong> are generally returned without income tax. However, non-educational refunds can require CESG and other incentive repayment.
+                </div>
+              </li>
+              <li className="flex gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                <div>
+                  <strong className="text-foreground">Unused government grants</strong> (CESG, CLB, and applicable provincial incentives) are generally returned to the relevant government or program under their rules.
+                </div>
+              </li>
+              <li className="flex gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                <div>
+                  <strong className="text-foreground">Accumulated investment income</strong> may be paid as an Accumulated Income Payment (AIP) only when plan terms and statutory conditions are met.
+                  <p className="mt-1 opacity-90">Common conditions: the recipient is a subscriber resident in Canada and it is a one-recipient payment, plus an applicable pathway such as the plan having existed at least 10 years with each living current/former beneficiary at least 21 and not EAP-eligible, the plan's required termination year, or other permitted circumstances.</p>
+                </div>
+              </li>
+            </ul>
+
+            <div className="bg-muted/50 p-4 rounded-lg mt-4 text-sm text-muted-foreground space-y-3">
+              <p>
+                <strong>AIP Taxation:</strong> An AIP is generally included in the recipient's income and normally faces an additional 20% tax (12% for Quebec residents) unless an available exception or rollover applies.
+              </p>
+              <p>
+                <strong>RRSP Transfer:</strong> Up to $50,000 of eligible AIP earnings may be transferable directly to the subscriber's or spouse/common-law partner's RRSP, provided there is sufficient RRSP room and required conditions and forms (such as Form T1171) are met.
+              </p>
+              <p>
+                <strong>RDSP Rollover:</strong> In limited disability-related circumstances, RESP investment earnings may be rolled to an RDSP with a common beneficiary. Grants and incentives are generally repaid. The rollover does not attract CDSG and becomes part of the taxable portion of future RDSP withdrawals.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-4 mt-4 text-sm font-medium">
+            <a href="https://www.canada.ca/en/services/benefits/education/education-savings/managing-plan.html" target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center">Managing plan (Canada.ca) <ExternalLink className="ml-1 h-3.5 w-3.5"/></a>
+            <a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/registered-education-savings-plans-resps/payments-resp.html" target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center">RESP Payments (Canada.ca) <ExternalLink className="ml-1 h-3.5 w-3.5"/></a>
+          </div>
+
+          <Alert className="bg-primary/5 border-primary/20 mt-6">
+            <AlertCircle className="h-5 w-5 text-primary" />
+            <AlertTitle className="text-primary font-semibold">Professional review recommended</AlertTitle>
+            <AlertDescription className="text-muted-foreground mt-1">
               These are not one-size-fits-all decisions. Ask your RESP provider or a qualified tax and financial professional to review the account before withdrawing, transferring, or closing it.
+            </AlertDescription>
+          </Alert>
+        </div>
+      </section>
+
+      <section id="us-529-plans" className="space-y-6 mt-12 border-t pt-10 scroll-mt-6">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-indigo-100 dark:bg-indigo-900/30 p-2.5 mt-0.5 border border-indigo-200 dark:border-indigo-800">
+            <Landmark className="h-5 w-5 text-indigo-700 dark:text-indigo-400" />
+          </div>
+          <div>
+            <h2 className="text-2xl font-semibold text-foreground">Using a U.S. 529 plan at a Canadian school</h2>
+            <p className="text-muted-foreground mt-1 max-w-2xl">
+              For U.S.-connected families, a 529 plan can sometimes be used for education in Canada, but strict cross-border rules apply.
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="shadow-sm border-indigo-100 dark:border-indigo-900/50">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Eligible Institutions</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground space-y-2">
+              A 529 distribution may qualify under U.S. federal rules when the specific Canadian institution or campus is an eligible educational institution—generally one eligible to participate in a U.S. Department of Education student-aid program. 
+              <strong className="block mt-2 text-foreground">Families must verify the current school and campus federal school code before withdrawing.</strong>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-sm border-indigo-100 dark:border-indigo-900/50">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Qualified Expenses</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground space-y-2">
+              Common federally qualified higher-education expenses can include required tuition, fees, books, supplies, and equipment. 
+              <p>Computer, internet, and room-and-board treatment depends on applicable IRS conditions such as enrollment status and cost limits. Not every expense qualifies.</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="bg-card border rounded-xl p-5 shadow-sm space-y-3 text-sm text-muted-foreground">
+          <p>
+            <strong className="text-foreground">Record keeping:</strong> You must match withdrawals to qualified expenses in the applicable tax year, retain all receipts, and account for exchange rates and other education assistance or tax benefits. Note that state tax rules may differ from U.S. federal treatment.
+          </p>
+          <p>
+            <strong className="text-foreground">Canadian tax implications:</strong> Canadian tax and reporting treatment may not mirror U.S. tax-free treatment, especially for Canadian residents, dual residents, contributors, or beneficiaries. Obtain cross-border tax advice before contributing or withdrawing.
+          </p>
+        </div>
+
+        <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-900">
+          <AlertCircle className="h-5 w-5 text-amber-700 dark:text-amber-500" />
+          <AlertTitle className="text-amber-900 dark:text-amber-400 font-semibold">Seek Cross-Border Tax Advice</AlertTitle>
+          <AlertDescription className="text-amber-800 dark:text-amber-500/90 mt-1">
+            Always obtain specialized cross-border tax advice before contributing to or withdrawing from a 529 plan if you have ties to Canada.
+          </AlertDescription>
+        </Alert>
+
+        <div className="flex flex-wrap gap-4 mt-4 text-sm font-medium">
+          <a href="https://www.irs.gov/newsroom/529-plans-questions-and-answers" target="_blank" rel="noreferrer" className="text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center">IRS 529 Q&A <ExternalLink className="ml-1 h-3.5 w-3.5"/></a>
+          <a href="https://www.irs.gov/publications/p970" target="_blank" rel="noreferrer" className="text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center">IRS Publication 970 <ExternalLink className="ml-1 h-3.5 w-3.5"/></a>
+          <a href="https://studentaid.gov/help-center/answers/article/how-can-i-find-federal-school-code" target="_blank" rel="noreferrer" className="text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center">U.S. Federal School Code search <ExternalLink className="ml-1 h-3.5 w-3.5"/></a>
+        </div>
       </section>
 
     </div>

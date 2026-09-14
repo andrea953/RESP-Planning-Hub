@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
 import { 
   AlertCircle, TrendingUp, Calculator as CalcIcon, Settings, ChevronDown, ChevronUp, Clock3, ShieldCheck, Scale,
-  User, Users, Plus, Trash2, Copy, AlertTriangle, RefreshCw
+  User, Users, Plus, Trash2, Copy, AlertTriangle, RefreshCw, ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { 
@@ -10,6 +10,8 @@ import {
   calculateHousehold, defaultBeneficiary, BeneficiaryAllocation, AccountType 
 } from '@/lib/household';
 import { CalculatorAssumptions } from '@/lib/calculator';
+import { useLocation } from 'wouter';
+import { createTransferPayload, TRANSFER_STORAGE_KEY } from '@/lib/planner-transfer';
 
 // Formatted input wrapper to avoid missing UI components
 function Label({ children, htmlFor, className }: { children: React.ReactNode; htmlFor?: string; className?: string }) {
@@ -119,16 +121,13 @@ export default function Planner() {
         const parsed = JSON.parse(saved);
         const valid = validateHouseholdState(parsed);
         setState(valid);
-        setActiveAccountId(valid.accounts[0].id);
-        setActiveBeneficiaryId(valid.accounts[0].beneficiaries[0].id);
-      } else {
-        setActiveAccountId(defaultHouseholdState.accounts[0].id);
-        setActiveBeneficiaryId(defaultHouseholdState.accounts[0].beneficiaries[0].id);
+        if (valid.accounts.length > 0) {
+          setActiveAccountId(valid.accounts[0].id);
+          setActiveBeneficiaryId(valid.accounts[0].beneficiaries[0].id);
+        }
       }
     } catch (e) {
       console.error('Failed to parse household state', e);
-      setActiveAccountId(defaultHouseholdState.accounts[0].id);
-      setActiveBeneficiaryId(defaultHouseholdState.accounts[0].beneficiaries[0].id);
     }
     setIsLoaded(true);
   }, []);
@@ -256,8 +255,8 @@ export default function Planner() {
   const resetHousehold = () => {
     if (window.confirm("Are you sure you want to reset all accounts and beneficiaries to default?")) {
       setState(defaultHouseholdState);
-      setActiveAccountId(defaultHouseholdState.accounts[0].id);
-      setActiveBeneficiaryId(defaultHouseholdState.accounts[0].beneficiaries[0].id);
+      setActiveAccountId('');
+      setActiveBeneficiaryId('');
     }
   };
 
@@ -267,6 +266,20 @@ export default function Planner() {
   const householdResults = useMemo(() => calculateHousehold(state), [state]);
   const activeAccountResult = householdResults.accountResults[activeAccountId];
   const activeBeneficiaryResult = activeAccountResult?.beneficiaryResults[activeBeneficiaryId];
+
+  const [, setLocation] = useLocation();
+
+  const handleContinueToWithdrawals = () => {
+    if (!activeAccount || !activeBeneficiary || !activeBeneficiaryResult) return;
+    const payload = createTransferPayload(
+      activeAccount.name,
+      activeBeneficiary.name,
+      activeBeneficiary,
+      activeBeneficiaryResult
+    );
+    localStorage.setItem(TRANSFER_STORAGE_KEY, JSON.stringify(payload));
+    setLocation('/withdrawals');
+  };
 
   // Duplicates Warning
   const duplicateNames = useMemo(() => {
@@ -289,7 +302,35 @@ export default function Planner() {
     Total: p.endBalance
   })) || [];
 
-  if (!isLoaded || !activeAccount || !activeBeneficiary) return null;
+  if (!isLoaded) return null;
+
+  if (state.accounts.length === 0) {
+    return (
+      <div className="max-w-4xl mx-auto py-12 px-4 animate-in fade-in slide-in-from-bottom-4 duration-500 text-center">
+        <div className="bg-card border rounded-2xl p-10 shadow-sm flex flex-col items-center max-w-2xl mx-auto space-y-6">
+          <div className="bg-primary/10 p-4 rounded-full">
+            <Users className="h-8 w-8 text-primary" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-bold text-foreground">Welcome to the Savings Planner</h2>
+            <p className="text-muted-foreground">
+              Model your family's RESP scenarios, track lifetime limits, and project your education funding gap. Add your first RESP account to get started.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">
+            <Button onClick={() => addAccount('Individual')} size="lg" className="w-full sm:w-auto">
+              <Plus className="h-5 w-5 mr-2" /> Add Individual RESP
+            </Button>
+            <Button onClick={() => addAccount('Family')} variant="outline" size="lg" className="w-full sm:w-auto">
+              <Plus className="h-5 w-5 mr-2" /> Add Family RESP
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!activeAccount || !activeBeneficiary) return null;
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -766,6 +807,21 @@ export default function Planner() {
                   </tbody>
                 </table>
               </div>
+            </div>
+          )}
+
+          {/* Continue to Withdrawals Block */}
+          {(activeBeneficiaryResult?.projections.length ?? 0) > 0 && (
+            <div className="mt-8 bg-primary/5 border border-primary/20 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6 hover-elevate">
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">Ready to plan withdrawals?</h3>
+                <p className="text-sm text-muted-foreground mt-1 max-w-xl">
+                  Take {activeBeneficiary.name}'s projected school-start balance of {formatCurrency(activeBeneficiaryResult?.projectedBalanceAtSchoolStart || 0)} and see how to optimize the draw down to minimize taxes.
+                </p>
+              </div>
+              <Button onClick={handleContinueToWithdrawals} size="lg" className="shrink-0 group">
+                Continue to Withdrawal Planner <ChevronRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
             </div>
           )}
         </div>
