@@ -7,7 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { 
   HouseholdState, defaultHouseholdState, validateHouseholdState, generateId, 
-  calculateHousehold, defaultBeneficiary, BeneficiaryAllocation, AccountType 
+  calculateHousehold, allocateFamilyBalance, defaultBeneficiary, BeneficiaryAllocation, AccountType 
 } from '@/lib/household';
 import { CalculatorAssumptions } from '@/lib/calculator';
 import { useLocation } from 'wouter';
@@ -159,6 +159,32 @@ export default function Planner() {
           : acc
       )
     }));
+  };
+
+  const updateActiveAccount = (updates: Partial<typeof activeAccount>) => {
+    if (!activeAccount) return;
+    updateHousehold(s => ({
+      ...s,
+      accounts: s.accounts.map(acc => acc.id === activeAccount.id ? { ...acc, ...updates } : acc)
+    }));
+  };
+
+  const applyFamilyBalanceAllocation = () => {
+    if (!activeAccount || activeAccount.type !== 'Family') return;
+    const allocations = allocateFamilyBalance(
+      activeAccount.beneficiaries,
+      activeAccount.pooledCurrentBalance || 0
+    );
+    const allocatedById = new Map(
+      allocations.map(item => [item.beneficiaryId, item.allocatedBalance])
+    );
+
+    updateActiveAccount({
+      beneficiaries: activeAccount.beneficiaries.map(beneficiary => ({
+        ...beneficiary,
+        currentBalance: allocatedById.get(beneficiary.id) || 0
+      }))
+    });
   };
 
   const handleStringChange = (field: keyof BeneficiaryAllocation) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -533,6 +559,60 @@ export default function Planner() {
             </Button>
           )}
         </div>
+
+        {activeAccount.type === 'Family' && (
+          <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+            <div>
+              <h3 className="font-semibold text-foreground">Estimate beneficiary allocations</h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Enter the family RESP’s total current balance. The estimate allocates it in proportion
+                to each beneficiary’s recorded lifetime contributions plus Basic CESG.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+              <div className="space-y-1.5 flex-1 max-w-sm">
+                <Label htmlFor="pooledCurrentBalance">Family RESP total current balance ($)</Label>
+                <Input
+                  id="pooledCurrentBalance"
+                  type="number"
+                  min="0"
+                  value={activeAccount.pooledCurrentBalance || 0}
+                  onChange={(e) => updateActiveAccount({
+                    pooledCurrentBalance: parseFloat(e.target.value) || 0
+                  })}
+                />
+              </div>
+              <Button onClick={applyFamilyBalanceAllocation}>
+                <CalcIcon className="h-4 w-4 mr-2" /> Calculate allocations
+              </Button>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {allocateFamilyBalance(
+                activeAccount.beneficiaries,
+                activeAccount.pooledCurrentBalance || 0
+              ).map((allocation) => {
+                const beneficiary = activeAccount.beneficiaries.find(
+                  item => item.id === allocation.beneficiaryId
+                );
+                return (
+                  <div key={allocation.beneficiaryId} className="rounded-lg bg-background border p-3">
+                    <p className="text-sm font-medium">{beneficiary?.name || 'Beneficiary'}</p>
+                    <p className="text-lg font-bold text-primary">{formatCurrency(allocation.allocatedBalance)}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Weight: {formatCurrency(allocation.attributedContributions)} contributions
+                      {' + '}{formatCurrency(allocation.attributedGrants)} grants
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Planning estimate only. Family RESP assets are pooled, and promoters track contribution
+              and grant records by beneficiary. Confirm actual records and withdrawal treatment with
+              the RESP provider.
+            </p>
+          </div>
+        )}
       </section>
 
       {/* Editor & Results for Active Beneficiary */}

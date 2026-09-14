@@ -19,7 +19,16 @@ export interface RESPAccount {
   id: string;
   name: string;
   type: AccountType;
+  pooledCurrentBalance?: number;
   beneficiaries: BeneficiaryAllocation[];
+}
+
+export interface FamilyBalanceAllocation {
+  beneficiaryId: string;
+  attributedContributions: number;
+  attributedGrants: number;
+  allocationWeight: number;
+  allocatedBalance: number;
 }
 
 export interface HouseholdState {
@@ -79,6 +88,37 @@ export const defaultBeneficiary: Omit<BeneficiaryAllocation, 'id' | 'name'> = {
 export const defaultHouseholdState: HouseholdState = {
   accounts: []
 };
+
+export function allocateFamilyBalance(
+  beneficiaries: BeneficiaryAllocation[],
+  pooledBalance: number
+): FamilyBalanceAllocation[] {
+  const safeBalance = Math.max(0, pooledBalance || 0);
+  const weights = beneficiaries.map((beneficiary) => {
+    const attributedContributions = Math.max(0, beneficiary.priorContributions || 0);
+    const attributedGrants = Math.max(
+      0,
+      beneficiary.basicCESGToDate ?? beneficiary.priorCESG ?? 0
+    );
+
+    return {
+      beneficiaryId: beneficiary.id,
+      attributedContributions,
+      attributedGrants,
+      allocationWeight: attributedContributions + attributedGrants
+    };
+  });
+  const totalWeight = weights.reduce((sum, item) => sum + item.allocationWeight, 0);
+
+  return weights.map((item) => ({
+    ...item,
+    allocatedBalance: beneficiaries.length === 0
+      ? 0
+      : totalWeight > 0
+        ? safeBalance * (item.allocationWeight / totalWeight)
+        : safeBalance / beneficiaries.length
+  }));
+}
 
 export function calculateHousehold(state: HouseholdState): HouseholdResult {
   let totalProjectedBalance = 0;
@@ -196,6 +236,7 @@ export function validateHouseholdState(state: any): HouseholdState {
       id: acc.id || generateId(),
       name: acc.name === 'Sample RESP' ? 'RESP 1' : (acc.name || 'RESP Account'),
       type: isFamily ? 'Family' : 'Individual',
+      pooledCurrentBalance: Math.max(0, Number(acc.pooledCurrentBalance) || 0),
       beneficiaries: validBeneficiaries
     };
   }).filter(Boolean);

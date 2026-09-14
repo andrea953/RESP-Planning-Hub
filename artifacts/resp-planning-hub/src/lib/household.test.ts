@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { 
   calculateHousehold, 
+  allocateFamilyBalance,
   validateHouseholdState, 
   findDuplicateBeneficiaryNames,
   defaultHouseholdState
@@ -110,5 +111,41 @@ describe('Household Logic', () => {
     const fixed = validateHouseholdState(badState);
     expect(fixed.accounts[0].beneficiaries.length).toBe(1);
     expect(fixed.accounts[0].beneficiaries[0].id).toBe('b1');
+  });
+
+  it('allocates a pooled family balance using contributions and grants', () => {
+    const beneficiaries = [
+      {
+        ...defaultBeneficiary,
+        id: 'b1',
+        name: 'Alice',
+        priorContributions: 20000,
+        basicCESGToDate: 4000
+      },
+      {
+        ...defaultBeneficiary,
+        id: 'b2',
+        name: 'Bob',
+        priorContributions: 10000,
+        basicCESGToDate: 2000
+      }
+    ];
+
+    const allocations = allocateFamilyBalance(beneficiaries, 45000);
+
+    expect(allocations[0].allocationWeight).toBe(24000);
+    expect(allocations[0].allocatedBalance).toBe(30000);
+    expect(allocations[1].allocatedBalance).toBe(15000);
+  });
+
+  it('splits a pooled family balance equally when no history is entered', () => {
+    const beneficiaries = [
+      { ...defaultBeneficiary, id: 'b1', name: 'Alice' },
+      { ...defaultBeneficiary, id: 'b2', name: 'Bob' }
+    ];
+
+    const allocations = allocateFamilyBalance(beneficiaries, 10000);
+
+    expect(allocations.map(item => item.allocatedBalance)).toEqual([5000, 5000]);
   });
 });
