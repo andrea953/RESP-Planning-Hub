@@ -68,7 +68,7 @@ export const defaultHouseholdState: HouseholdState = {
   accounts: [
     {
       id: generateId(),
-      name: 'Sample RESP',
+      name: 'RESP 1',
       type: 'Individual',
       beneficiaries: [
         {
@@ -188,7 +188,7 @@ export function validateHouseholdState(state: any): HouseholdState {
 
     return {
       id: acc.id || generateId(),
-      name: acc.name || 'RESP Account',
+      name: acc.name === 'Sample RESP' ? 'RESP 1' : (acc.name || 'RESP Account'),
       type: isFamily ? 'Family' : 'Individual',
       beneficiaries: validBeneficiaries
     };
