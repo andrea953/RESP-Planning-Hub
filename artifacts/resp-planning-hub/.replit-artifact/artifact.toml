@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "RESP Planning Hub"
+description = "A responsive Modern Cents education-savings planner for Canadian families, combining clear RESP and CESG education with an interactive projection calculator, editable assumptions, scenarios, and year-by-year results."
+version = "1.0.0"
+id = "artifacts/resp-planning-hub"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18903
+
+[services.development]
+run = "pnpm --filter @workspace/resp-planning-hub run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/resp-planning-hub", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/resp-planning-hub/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18903"
+BASE_PATH = "/"
