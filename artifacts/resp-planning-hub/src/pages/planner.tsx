@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
 import { 
   AlertCircle, TrendingUp, Calculator as CalcIcon, Settings, ChevronDown, ChevronUp, Clock3, ShieldCheck, Scale,
-  User, Users, Plus, Trash2, Copy, AlertTriangle, RefreshCw, ChevronRight
+  User, Users, Plus, Trash2, Copy, AlertTriangle, RefreshCw, ChevronRight, Pencil
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { 
@@ -452,14 +452,35 @@ export default function Planner() {
                 </span>
                 <span className="text-sm text-muted-foreground">{activeAccount.beneficiaries.length} Beneficiar{activeAccount.beneficiaries.length === 1 ? 'y' : 'ies'}</span>
               </div>
-              <input 
-                className="text-lg font-semibold bg-transparent border-b border-transparent hover:border-border focus:border-primary focus:outline-none transition-colors py-1 mt-1"
-                value={activeAccount.name}
-                onChange={(e) => updateHousehold(s => ({
-                  ...s, accounts: s.accounts.map(a => a.id === activeAccount.id ? { ...a, name: e.target.value } : a)
-                }))}
-                aria-label="Account Name"
-              />
+              <div className="mt-3 space-y-1.5">
+                <Label htmlFor={`account-name-${activeAccount.id}`} className="text-xs text-muted-foreground">
+                  Account name
+                </Label>
+                <div className="relative">
+                  <Pencil className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                  <Input
+                    id={`account-name-${activeAccount.id}`}
+                    className="pl-9 text-base font-semibold min-w-64"
+                    value={activeAccount.name}
+                    onChange={(e) => updateHousehold(s => ({
+                      ...s,
+                      accounts: s.accounts.map(a =>
+                        a.id === activeAccount.id ? { ...a, name: e.target.value } : a
+                      )
+                    }))}
+                    onBlur={(e) => {
+                      if (!e.target.value.trim()) {
+                        updateHousehold(s => ({
+                          ...s,
+                          accounts: s.accounts.map(a =>
+                            a.id === activeAccount.id ? { ...a, name: 'RESP Account' } : a
+                          )
+                        }));
+                      }
+                    }}
+                  />
+                </div>
+              </div>
             </div>
             {state.accounts.length > 1 && (
               <Button variant="ghost" size="icon" onClick={() => removeAccount(activeAccount.id)} className="text-muted-foreground hover:text-destructive">
