@@ -746,6 +746,10 @@ export default function Planner() {
                 <div className="space-y-1.5">
                   <Label htmlFor="tuitionInflation">Edu. Inflation (%)</Label>
                   <Input id="tuitionInflation" type="number" min="0" max="10" step="0.1" value={activeBeneficiary.tuitionInflation} onChange={handleNumChange('tuitionInflation')} />
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Historical reference: national Canadian undergraduate tuition increased about 2.2% annually
+                    from 2015/2016 to 2025/2026 (Statistics Canada). Keep this assumption editable for your plan.
+                  </p>
                 </div>
               </div>
               <div className="rounded-xl border bg-muted/30 p-4 space-y-3">

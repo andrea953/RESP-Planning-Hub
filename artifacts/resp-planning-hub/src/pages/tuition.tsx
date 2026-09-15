@@ -18,6 +18,30 @@ const provincialData = [
 
 const SCALE_MAX = 10000;
 
+const nationalUndergraduateTuitionHistory = [
+  { academicYear: '2015/2016', tuition: 6201 },
+  { academicYear: '2016/2017', tuition: 6375 },
+  { academicYear: '2017/2018', tuition: 6618 },
+  { academicYear: '2018/2019', tuition: 6822 },
+  { academicYear: '2019/2020', tuition: 6468 },
+  { academicYear: '2020/2021', tuition: 6580 },
+  { academicYear: '2021/2022', tuition: 6660 },
+  { academicYear: '2022/2023', tuition: 6871 },
+  { academicYear: '2023/2024', tuition: 7152 },
+  { academicYear: '2024/2025', tuition: 7485 },
+  { academicYear: '2025/2026', tuition: 7734 },
+];
+
+const tuitionHistoryStart = nationalUndergraduateTuitionHistory[0];
+const tuitionHistoryEnd = nationalUndergraduateTuitionHistory[nationalUndergraduateTuitionHistory.length - 1];
+const tuitionHistoryYears =
+  Number(tuitionHistoryEnd.academicYear.slice(0, 4)) -
+  Number(tuitionHistoryStart.academicYear.slice(0, 4));
+const nationalTuitionCagr =
+  Math.pow(tuitionHistoryEnd.tuition / tuitionHistoryStart.tuition, 1 / tuitionHistoryYears) - 1;
+const nationalTuitionCumulativeIncrease =
+  tuitionHistoryEnd.tuition / tuitionHistoryStart.tuition - 1;
+
 export default function Tuition() {
   return (
     <div className="max-w-4xl mx-auto space-y-12 pb-16 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -84,6 +108,42 @@ export default function Tuition() {
             </CardContent>
           </Card>
         </div>
+
+        <Card className="mt-4 border-primary/20 shadow-sm">
+          <CardContent className="p-5 sm:p-6">
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                  Historical national tuition inflation
+                </p>
+                <h3 className="text-lg font-semibold text-foreground mt-1">
+                  2.2% average annual increase over 10 years
+                </h3>
+                <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+                  Average Canadian undergraduate tuition increased from
+                  {' '}${tuitionHistoryStart.tuition.toLocaleString('en-CA')} in {tuitionHistoryStart.academicYear}
+                  {' '}to ${tuitionHistoryEnd.tuition.toLocaleString('en-CA')} in {tuitionHistoryEnd.academicYear}.
+                  This is a {(nationalTuitionCumulativeIncrease * 100).toFixed(1)}% cumulative increase and a
+                  {' '}{(nationalTuitionCagr * 100).toFixed(2)}% compound annual growth rate.
+                </p>
+              </div>
+              <div className="rounded-xl bg-primary/10 px-5 py-4 text-center min-w-36">
+                <p className="text-3xl font-bold text-primary">
+                  {(nationalTuitionCagr * 100).toFixed(1)}%
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">10-year CAGR</p>
+              </div>
+            </div>
+            <div className="mt-4 flex items-start gap-2 text-xs text-muted-foreground border-t pt-4">
+              <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+              <p>
+                Historical growth is context, not a forecast. The Savings Planner keeps tuition inflation
+                editable because future policy, provincial funding, institution, program, and residency can
+                produce a different result. Source: Statistics Canada Table 37-10-0045-01, current dollars.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       </section>
 
       <section className="space-y-6">
