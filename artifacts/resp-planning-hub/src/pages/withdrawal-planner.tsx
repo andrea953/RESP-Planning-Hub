@@ -424,10 +424,10 @@ export default function WithdrawalPlanner() {
           )}
           
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-            <div className="bg-card border rounded-2xl p-5 shadow-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="min-w-0 bg-card border rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-medium text-muted-foreground mb-1">Total Funded</p>
-              <p className="text-3xl font-bold text-foreground">{formatCurrency(results.totalEap + results.totalPse)}</p>
+              <p className="text-2xl font-bold text-foreground break-words">{formatCurrency(results.totalEap + results.totalPse)}</p>
               <p className="text-xs text-muted-foreground mt-2">Against {formatCurrency(results.totalCost)} total cost</p>
               <p className="text-[11px] text-muted-foreground mt-1">
                 {formatCurrency(results.totalTuitionCost)} tuition + {formatCurrency(results.totalRoomBoardCost)} room/board
@@ -436,9 +436,9 @@ export default function WithdrawalPlanner() {
                 {inputs.annualReturnRate ?? 0}% return · {formatCurrency(results.totalInvestmentGrowth)} projected growth during withdrawals
               </p>
             </div>
-            <div className="bg-card border border-primary/20 rounded-2xl p-5 shadow-sm">
+            <div className="min-w-0 bg-card border border-primary/20 rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-medium text-muted-foreground mb-1">Value at Education Start</p>
-              <p className="text-3xl font-bold text-primary">
+              <p className="text-2xl font-bold text-primary break-words">
                 {formatCurrency(results.projections[0]?.startBalance ?? (
                   inputs.contributionAvailable + inputs.grantsAvailable + inputs.growthAvailable
                 ))}
@@ -450,21 +450,21 @@ export default function WithdrawalPlanner() {
                 Contributions + grants + investment growth
               </p>
             </div>
-            <div className="bg-card border rounded-2xl p-5 shadow-sm">
+            <div className="min-w-0 bg-card border rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-medium text-muted-foreground mb-1">Taxable EAP</p>
-              <p className="text-3xl font-bold text-primary">{formatCurrency(results.totalEap)}</p>
+              <p className="text-2xl font-bold text-primary break-words">{formatCurrency(results.totalEap)}</p>
               <p className="text-xs text-muted-foreground mt-2">Generally reported as student income</p>
             </div>
-            <div className="bg-card border rounded-2xl p-5 shadow-sm">
+            <div className="min-w-0 bg-card border rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-medium text-muted-foreground mb-1">Non-taxable PSE</p>
-              <p className="text-3xl font-bold text-foreground">{formatCurrency(results.totalPse)}</p>
+              <p className="text-2xl font-bold text-foreground break-words">{formatCurrency(results.totalPse)}</p>
               <p className="text-xs text-muted-foreground mt-2">Generally a return of contributions</p>
             </div>
-            <div className={`border rounded-2xl p-5 shadow-sm ${results.totalShortfall === 0 ? 'bg-primary/5 border-primary/20' : 'bg-destructive/10 border-destructive/20'}`}>
+            <div className={`min-w-0 border rounded-2xl p-5 shadow-sm ${results.totalShortfall === 0 ? 'bg-primary/5 border-primary/20' : 'bg-destructive/10 border-destructive/20'}`}>
               <p className="text-sm font-medium mb-1">
                 {results.totalShortfall === 0 ? 'Fully Funded' : 'Funding Shortfall'}
               </p>
-              <p className={`text-3xl font-bold ${results.totalShortfall === 0 ? 'text-primary' : 'text-destructive'}`}>
+              <p className={`text-2xl font-bold break-words ${results.totalShortfall === 0 ? 'text-primary' : 'text-destructive'}`}>
                 {formatCurrency(results.totalShortfall)}
               </p>
               <p className="text-xs opacity-80 mt-2 font-medium text-foreground">
