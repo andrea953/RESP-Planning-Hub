@@ -69,6 +69,7 @@ export const defaultBeneficiary: Omit<BeneficiaryAllocation, 'id' | 'name'> = {
   expectedReturn: 5,
   glidepathEndReturn: undefined,
   glidepathStyle: 'linear',
+  glidepathAnnualFees: 0.7,
   tuitionInflation: 3,
   currentAnnualCost: 20000,
   yearsOfStudy: 4,

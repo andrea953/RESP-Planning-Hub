@@ -766,33 +766,77 @@ export default function Planner() {
                         ]}
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="glidepathEndReturn">Return in final year before school (%)</Label>
-                      <Input
-                        id="glidepathEndReturn"
-                        type="number"
-                        min="0"
-                        max="15"
-                        step="0.1"
-                        value={activeBeneficiary.glidepathEndReturn}
-                        onChange={handleNumChange('glidepathEndReturn')}
-                      />
-                      <p className="text-[11px] text-muted-foreground">
-                        {activeBeneficiary.glidepathStyle === 'education_target_date'
-                          ? 'Uses the white paper’s target-date equity pattern: 80% early, then lower targets at 12, 9, 6, 3, and 0 years to enrolment. The app estimates returns from that mix.'
-                          : `Changes the annual rate linearly from ${activeBeneficiary.expectedReturn}% today to ${activeBeneficiary.glidepathEndReturn}% in the final projection year.`}
-                      </p>
-                      {activeBeneficiary.glidepathStyle === 'education_target_date' && (
-                        <a
-                          href="https://www.justwealth.com/wp-content/uploads/2026/01/Justwealth-RESP-WhitePaper-Jan-2026.pdf?x62834"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[11px] text-primary hover:underline"
-                        >
-                          Based on the Justwealth RESP Education Glide Path white paper
-                        </a>
-                      )}
-                    </div>
+                    {activeBeneficiary.glidepathStyle === 'education_target_date' ? (
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="glidepathAnnualFees">Annual investment fees (%)</Label>
+                          <Input
+                            id="glidepathAnnualFees"
+                            type="number"
+                            min="0"
+                            max="5"
+                            step="0.05"
+                            value={activeBeneficiary.glidepathAnnualFees ?? 0.7}
+                            onChange={handleNumChange('glidepathAnnualFees')}
+                          />
+                        </div>
+                        <div className="rounded-lg border bg-background p-3 text-[11px] text-muted-foreground space-y-2 leading-relaxed">
+                          <p>
+                            <strong className="text-foreground">Target mix:</strong> Equity declines from 80% to 5%
+                            using the Justwealth education glidepath; the balance is fixed income. Equity is modelled
+                            as 40% Canadian, 40% U.S., and 20% international developed markets.
+                          </p>
+                          <p>
+                            <strong className="text-foreground">Projected returns:</strong> Uses FP Canada’s 2026
+                            nominal assumptions of 6.3% Canadian equity, 6.4% U.S. equity, 6.6% international
+                            developed equity, and 3.2% fixed income, less the annual fees entered above.
+                          </p>
+                          <p>These are planning assumptions, not expected or guaranteed portfolio performance.</p>
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                          <a
+                            href="https://www.justwealth.com/wp-content/uploads/2026/01/Justwealth-RESP-WhitePaper-Jan-2026.pdf?x62834"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] text-primary hover:underline"
+                          >
+                            Justwealth RESP Education Glide Path white paper
+                          </a>
+                          <a
+                            href="https://www.justwealth.com/performance/"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] text-primary hover:underline"
+                          >
+                            View current Justwealth target-date portfolios and allocations
+                          </a>
+                          <a
+                            href="https://www.fpcanada.ca/docs/professionalsitelibraries/standards/projection-assumption-guidelines.pdf?sfvrsn=6e32eebb_4"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] text-primary hover:underline"
+                          >
+                            FP Canada 2026 Projection Assumption Guidelines
+                          </a>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <Label htmlFor="glidepathEndReturn">Return in final year before school (%)</Label>
+                        <Input
+                          id="glidepathEndReturn"
+                          type="number"
+                          min="0"
+                          max="15"
+                          step="0.1"
+                          value={activeBeneficiary.glidepathEndReturn}
+                          onChange={handleNumChange('glidepathEndReturn')}
+                        />
+                        <p className="text-[11px] text-muted-foreground">
+                          Changes the annual rate linearly from {activeBeneficiary.expectedReturn}% today to {activeBeneficiary.glidepathEndReturn}% in the final projection year.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1006,6 +1050,10 @@ export default function Planner() {
                       <th className="px-4 py-3 font-medium text-right">Start Bal</th>
                       <th className="px-4 py-3 font-medium text-right">Contrib</th>
                       <th className="px-4 py-3 font-medium text-right">CESG</th>
+                      {activeBeneficiary.glidepathStyle === 'education_target_date' &&
+                        activeBeneficiary.glidepathEndReturn !== undefined && (
+                          <th className="px-4 py-3 font-medium text-right">Equity Mix</th>
+                        )}
                       <th className="px-4 py-3 font-medium text-right">Return</th>
                       <th className="px-4 py-3 font-medium text-right">Growth</th>
                       <th className="px-4 py-3 font-medium text-right">End Bal</th>
@@ -1019,6 +1067,12 @@ export default function Planner() {
                         <td className="px-4 py-3 text-right">{formatCurrency(p.startBalance)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(p.familyContribution)}</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(p.cesgReceived)}</td>
+                        {activeBeneficiary.glidepathStyle === 'education_target_date' &&
+                          activeBeneficiary.glidepathEndReturn !== undefined && (
+                            <td className="px-4 py-3 text-right">
+                              {p.targetEquityAllocation?.toFixed(0)}%
+                            </td>
+                          )}
                         <td className="px-4 py-3 text-right">{p.annualReturnRate.toFixed(1)}%</td>
                         <td className="px-4 py-3 text-right">{formatCurrency(p.investmentGrowth)}</td>
                         <td className="px-4 py-3 text-right font-medium">{formatCurrency(p.endBalance)}</td>

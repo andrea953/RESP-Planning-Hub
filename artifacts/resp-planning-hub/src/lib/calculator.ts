@@ -7,6 +7,7 @@ export interface CalculatorAssumptions {
   expectedReturn: number; // percentage, e.g. 5
   glidepathEndReturn?: number; // percentage in the final year before school
   glidepathStyle?: 'linear' | 'education_target_date';
+  glidepathAnnualFees?: number;
   tuitionInflation: number; // percentage, e.g. 3
   currentAnnualCost: number;
   yearsOfStudy: number;
@@ -27,6 +28,7 @@ export interface YearProjection {
   cesgReceived: number;
   investmentGrowth: number;
   annualReturnRate: number;
+  targetEquityAllocation?: number;
   endBalance: number;
   cumulativeContributions: number;
   cumulativeCESG: number;
@@ -86,7 +88,7 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
     const projectionYears = educationStartAge - childAge;
     const hasGlidepath = assumptions.glidepathEndReturn !== undefined;
     const glidepathProgress = projectionYears > 1 ? yearIndex / (projectionYears - 1) : 1;
-    const yearsUntilEnrollment = Math.max(0, educationStartAge - age);
+    const yearsUntilEnrollment = Math.max(0, educationStartAge - age - 1);
     const targetDateEquityRisk = (() => {
       const targets = [
         { years: 18, equity: 80 },
@@ -110,11 +112,18 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
       }
       return 5;
     })();
+    const fpCanadaBlendedEquityReturn =
+      0.4 * 6.3 + // Canadian equities
+      0.4 * 6.4 + // U.S. equities
+      0.2 * 6.6;  // International developed-market equities
+    const fpCanadaFixedIncomeReturn = 3.2;
+    const annualFees = Math.max(0, assumptions.glidepathAnnualFees ?? 0.7);
+    const targetDateGrossReturn =
+      (targetDateEquityRisk / 100) * fpCanadaBlendedEquityReturn +
+      ((100 - targetDateEquityRisk) / 100) * fpCanadaFixedIncomeReturn;
     const annualReturnPercent = hasGlidepath
       ? assumptions.glidepathStyle === 'education_target_date'
-        ? assumptions.glidepathEndReturn! +
-          ((targetDateEquityRisk - 5) / (80 - 5)) *
-            (expectedReturn - assumptions.glidepathEndReturn!)
+        ? targetDateGrossReturn - annualFees
         : expectedReturn + (assumptions.glidepathEndReturn! - expectedReturn) * glidepathProgress
       : expectedReturn;
     const returnRate = annualReturnPercent / 100;
@@ -161,6 +170,10 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
       cesgReceived: actualCESG,
       investmentGrowth: growth,
       annualReturnRate: annualReturnPercent,
+      targetEquityAllocation:
+        hasGlidepath && assumptions.glidepathStyle === 'education_target_date'
+          ? targetDateEquityRisk
+          : undefined,
       endBalance: endBalance,
       cumulativeContributions: currentAccumulatedContributions,
       cumulativeCESG: currentAccumulatedCESG
