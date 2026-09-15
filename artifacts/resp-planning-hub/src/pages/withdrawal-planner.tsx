@@ -181,6 +181,15 @@ export default function WithdrawalPlanner() {
             must be reasonable and connected to the program. Your RESP promoter decides whether a withdrawal
             request meets the plan and federal requirements and may ask for receipts.
           </p>
+          <a
+            href="https://www.canada.ca/en/employment-social-development/programs/designated-schools.html"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center text-sm font-semibold text-primary hover:underline mt-3"
+          >
+            View the Government of Canada list of qualifying post-secondary institutions
+            <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+          </a>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {[
