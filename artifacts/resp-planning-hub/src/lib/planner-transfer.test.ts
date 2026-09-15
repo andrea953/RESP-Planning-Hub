@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createTransferPayload, parseTransferPayload } from './planner-transfer';
 import { defaultBeneficiary } from './household';
+import { calculateRESP } from './calculator';
 
 describe('planner-transfer', () => {
   it('creates and parses payload correctly', () => {
@@ -11,16 +12,23 @@ describe('planner-transfer', () => {
       totalCESG: 4000,
       totalInvestmentGrowth: 76000,
       inflatedAnnualCost: 25000,
+      inflatedAnnualTuition: 10000,
+      inflatedAnnualRoomBoard: 15000,
       totalInflatedCost: 100000,
+      totalInflatedTuition: 40000,
+      totalInflatedRoomBoard: 60000,
       gapOrSurplus: 0
     });
     
     expect(payload.mappedInputs.contributionAvailable).toBe(20000);
     expect(payload.mappedInputs.grantsAvailable).toBe(4000);
     expect(payload.mappedInputs.growthAvailable).toBe(76000);
-    expect(payload.mappedInputs.annualEligibleCosts).toBe(20000);
-    expect(payload.mappedInputs.annualTuitionCosts).toBe(20000);
-    expect(payload.mappedInputs.annualRoomBoardCosts).toBe(0);
+    expect(payload.mappedInputs.annualEligibleCosts).toBe(25000);
+    expect(payload.mappedInputs.annualTuitionCosts).toBe(10000);
+    expect(payload.mappedInputs.annualRoomBoardCosts).toBe(15000);
+    expect(payload.mappedInputs.annualTuitionInflation).toBe(2.23);
+    expect(payload.mappedInputs.annualRoomBoardInflation).toBe(2.1);
+    expect(payload.mappedInputs.annualReturnRate).toBe(5);
     
     const parsed = parseTransferPayload(JSON.stringify(payload));
     expect(parsed).toBeTruthy();
@@ -39,10 +47,37 @@ describe('planner-transfer', () => {
       totalCESG: 0,
       totalInvestmentGrowth: 0,
       inflatedAnnualCost: 0,
+      inflatedAnnualTuition: 0,
+      inflatedAnnualRoomBoard: 0,
       totalInflatedCost: 0,
+      totalInflatedTuition: 0,
+      totalInflatedRoomBoard: 0,
       gapOrSurplus: 0
     });
     stalePayload.timestamp = Date.now() - 1000 * 60 * 60 * 25; // 25 hours ago
     expect(parseTransferPayload(JSON.stringify(stalePayload))).toBeNull();
+  });
+
+  it('rolls over costs already inflated to the education start date', () => {
+    const assumptions = {
+      ...defaultBeneficiary,
+      childAge: 17,
+      educationStartAge: 18,
+      currentAnnualTuition: 10000,
+      currentAnnualRoomBoard: 10000,
+      tuitionInflation: 10,
+      roomBoardInflation: 2,
+      yearsOfStudy: 2,
+    };
+    const result = calculateRESP(assumptions);
+    const payload = createTransferPayload('Acc', 'Ben', assumptions, result);
+
+    expect(payload.mappedInputs.annualTuitionCosts).toBeCloseTo(11000);
+    expect(payload.mappedInputs.annualRoomBoardCosts).toBeCloseTo(10200);
+    expect(payload.mappedInputs.annualTuitionInflation).toBe(10);
+    expect(payload.mappedInputs.annualRoomBoardInflation).toBe(2);
+    expect(payload.mappedInputs.annualReturnRate).toBe(
+      result.projections[result.projections.length - 1].annualReturnRate
+    );
   });
 });

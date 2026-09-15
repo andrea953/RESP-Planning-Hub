@@ -9,7 +9,10 @@ export interface CalculatorAssumptions {
   glidepathStyle?: 'linear' | 'education_target_date';
   glidepathAnnualFees?: number;
   tuitionInflation: number; // percentage, e.g. 3
+  roomBoardInflation?: number;
   currentAnnualCost: number;
+  currentAnnualTuition?: number;
+  currentAnnualRoomBoard?: number;
   yearsOfStudy: number;
   basicCESGRate: number; // percentage, e.g. 20
   annualCESGMax: number;
@@ -41,7 +44,11 @@ export interface CalculatorResult {
   totalCESG: number;
   totalInvestmentGrowth: number;
   inflatedAnnualCost: number; // first year of school
+  inflatedAnnualTuition: number;
+  inflatedAnnualRoomBoard: number;
   totalInflatedCost: number;
+  totalInflatedTuition: number;
+  totalInflatedRoomBoard: number;
   gapOrSurplus: number;
 }
 
@@ -68,7 +75,22 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
   childAge = Math.max(0, childAge);
   educationStartAge = Math.max(childAge, educationStartAge);
   
-  const inflationRate = tuitionInflation / 100;
+  const tuitionInflationRate = Math.max(0, tuitionInflation || 0) / 100;
+  const roomBoardInflationRate = Math.max(
+    0,
+    assumptions.roomBoardInflation ?? tuitionInflation ?? 0
+  ) / 100;
+  const hasCostBreakdown =
+    assumptions.currentAnnualTuition !== undefined ||
+    assumptions.currentAnnualRoomBoard !== undefined;
+  const currentAnnualTuition = Math.max(
+    0,
+    hasCostBreakdown ? assumptions.currentAnnualTuition || 0 : currentAnnualCost || 0
+  );
+  const currentAnnualRoomBoard = Math.max(
+    0,
+    assumptions.currentAnnualRoomBoard || 0
+  );
   const cesgRate = basicCESGRate / 100;
 
   const annualContribution = contributionFrequency === 'monthly' ? contributionAmount * 12 : contributionAmount;
@@ -187,12 +209,23 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
   // Calculate costs
   const yearsUntilSchool = educationStartAge - childAge;
   let totalInflatedCost = 0;
-  let firstYearCost = 0;
+  let totalInflatedTuition = 0;
+  let totalInflatedRoomBoard = 0;
+  let firstYearTuition = 0;
+  let firstYearRoomBoard = 0;
 
   for (let year = 0; year < yearsOfStudy; year++) {
-    const costForYear = currentAnnualCost * Math.pow(1 + inflationRate, yearsUntilSchool + year);
-    if (year === 0) firstYearCost = costForYear;
-    totalInflatedCost += costForYear;
+    const tuitionForYear =
+      currentAnnualTuition * Math.pow(1 + tuitionInflationRate, yearsUntilSchool + year);
+    const roomBoardForYear =
+      currentAnnualRoomBoard * Math.pow(1 + roomBoardInflationRate, yearsUntilSchool + year);
+    if (year === 0) {
+      firstYearTuition = tuitionForYear;
+      firstYearRoomBoard = roomBoardForYear;
+    }
+    totalInflatedTuition += tuitionForYear;
+    totalInflatedRoomBoard += roomBoardForYear;
+    totalInflatedCost += tuitionForYear + roomBoardForYear;
   }
 
   const gapOrSurplus = projectedBalanceAtSchoolStart - totalInflatedCost;
@@ -203,8 +236,12 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
     totalFamilyContributions: totalFamily,
     totalCESG,
     totalInvestmentGrowth: totalGrowth,
-    inflatedAnnualCost: firstYearCost,
+    inflatedAnnualCost: firstYearTuition + firstYearRoomBoard,
+    inflatedAnnualTuition: firstYearTuition,
+    inflatedAnnualRoomBoard: firstYearRoomBoard,
     totalInflatedCost,
+    totalInflatedTuition,
+    totalInflatedRoomBoard,
     gapOrSurplus
   };
 }

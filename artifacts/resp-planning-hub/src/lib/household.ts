@@ -71,8 +71,11 @@ export const defaultBeneficiary: Omit<BeneficiaryAllocation, 'id' | 'name'> = {
   glidepathEndReturn: undefined,
   glidepathStyle: 'linear',
   glidepathAnnualFees: 0.7,
-  tuitionInflation: 3,
-  currentAnnualCost: 20000,
+  tuitionInflation: 2.23,
+  roomBoardInflation: 2.1,
+  currentAnnualCost: 19734,
+  currentAnnualTuition: 7734,
+  currentAnnualRoomBoard: 12000,
   yearsOfStudy: 4,
   basicCESGRate: 20,
   annualCESGMax: 500,
@@ -82,7 +85,7 @@ export const defaultBeneficiary: Omit<BeneficiaryAllocation, 'id' | 'name'> = {
   priorCESG: 0,
   activeScenarioId: 'annual_grant',
   birthDate: `${new Date().getFullYear()}-01-01`,
-  residencyStartDate: '',
+  residencyStartDate: `${new Date().getFullYear()}-01-01`,
   basicCESGToDate: 0,
   currentYearContributions: 0,
   currentYearBasicCESG: 0,
@@ -223,6 +226,16 @@ export function validateHouseholdState(state: any): HouseholdState {
         name: ben.name || 'Child',
         residencyStartDate: ben.residencyStartDate || ben.birthDate || defaultBeneficiary.birthDate
       };
+      if (
+        ben.currentAnnualTuition === undefined &&
+        ben.currentAnnualRoomBoard === undefined
+      ) {
+        b.currentAnnualTuition = Math.max(0, ben.currentAnnualCost ?? defaultBeneficiary.currentAnnualCost);
+        b.currentAnnualRoomBoard = 0;
+      }
+      b.currentAnnualCost =
+        Math.max(0, b.currentAnnualTuition || 0) +
+        Math.max(0, b.currentAnnualRoomBoard || 0);
       // Migrate priorCESG to basicCESGToDate if basicCESGToDate is newly added
       if (b.basicCESGToDate === 0 && b.priorCESG > 0 && ben.basicCESGToDate === undefined) {
         b.basicCESGToDate = b.priorCESG;

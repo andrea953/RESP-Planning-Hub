@@ -24,6 +24,15 @@ export function createTransferPayload(
   const mappedContributions = priorContributions + result.totalFamilyContributions;
   const mappedGrants = priorCESG + result.totalCESG;
   const mappedGrowth = Math.max(0, result.projectedBalanceAtSchoolStart - mappedContributions - mappedGrants);
+  const firstYearTuition =
+    result.inflatedAnnualTuition ??
+    assumptions.currentAnnualTuition ??
+    assumptions.currentAnnualCost;
+  const firstYearRoomBoard =
+    result.inflatedAnnualRoomBoard ??
+    assumptions.currentAnnualRoomBoard ??
+    0;
+  const finalSavingsYear = result.projections[result.projections.length - 1];
   
   const yearsUntilSchool = Math.max(0, assumptions.educationStartAge - assumptions.childAge);
   const studyStartYear = new Date().getFullYear() + yearsUntilSchool;
@@ -39,10 +48,13 @@ export function createTransferPayload(
       growthAvailable: mappedGrowth,
       studyStartYear,
       yearsOfStudy: assumptions.yearsOfStudy,
-      annualEligibleCosts: assumptions.currentAnnualCost,
-      annualTuitionCosts: assumptions.currentAnnualCost,
-      annualRoomBoardCosts: 0,
-      annualCostInflation: assumptions.tuitionInflation
+      annualEligibleCosts: firstYearTuition + firstYearRoomBoard,
+      annualTuitionCosts: firstYearTuition,
+      annualRoomBoardCosts: firstYearRoomBoard,
+      annualCostInflation: assumptions.tuitionInflation,
+      annualTuitionInflation: assumptions.tuitionInflation,
+      annualRoomBoardInflation: assumptions.roomBoardInflation ?? assumptions.tuitionInflation,
+      annualReturnRate: finalSavingsYear?.annualReturnRate ?? assumptions.expectedReturn
     }
   };
 }
@@ -71,6 +83,9 @@ export function parseTransferPayload(data: string | null): TransferPayload | nul
           validateNum(inputs.annualEligibleCosts) &&
           (inputs.annualTuitionCosts === undefined || validateNum(inputs.annualTuitionCosts)) &&
           (inputs.annualRoomBoardCosts === undefined || validateNum(inputs.annualRoomBoardCosts)) &&
+           (inputs.annualTuitionInflation === undefined || validateNum(inputs.annualTuitionInflation)) &&
+           (inputs.annualRoomBoardInflation === undefined || validateNum(inputs.annualRoomBoardInflation)) &&
+           (inputs.annualReturnRate === undefined || validateNum(inputs.annualReturnRate)) &&
          validateNum(inputs.annualCostInflation)
        ) {
          return parsed;

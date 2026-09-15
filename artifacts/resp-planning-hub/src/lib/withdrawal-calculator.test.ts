@@ -101,6 +101,43 @@ describe('calculateWithdrawals', () => {
     expect(res.totalCost).toBeCloseTo(41000);
   });
 
+  it('applies separate tuition and room and board inflation rates', () => {
+    const res = calculateWithdrawals({
+      ...baseInputs,
+      yearsOfStudy: 2,
+      annualEligibleCosts: 0,
+      annualTuitionCosts: 10000,
+      annualRoomBoardCosts: 10000,
+      annualCostInflation: 0,
+      annualTuitionInflation: 10,
+      annualRoomBoardInflation: 2,
+    });
+
+    expect(res.projections[1].inflatedTuitionCost).toBeCloseTo(11000);
+    expect(res.projections[1].inflatedRoomBoardCost).toBeCloseTo(10200);
+    expect(res.projections[1].inflatedCost).toBeCloseTo(21200);
+  });
+
+  it('applies an editable return to assets remaining after withdrawals', () => {
+    const res = calculateWithdrawals({
+      ...baseInputs,
+      contributionAvailable: 10000,
+      grantsAvailable: 0,
+      growthAvailable: 0,
+      yearsOfStudy: 2,
+      annualEligibleCosts: 5000,
+      studentOtherTaxableIncome: 0,
+      lowTaxThreshold: 0,
+      annualReturnRate: 10,
+    });
+
+    expect(res.projections[0].investmentGrowth).toBeCloseTo(500);
+    expect(res.projections[0].endBalance).toBeCloseTo(5500);
+    expect(res.projections[1].startGrowth).toBeCloseTo(500);
+    expect(res.projections[1].investmentGrowth).toBeCloseTo(50);
+    expect(res.totalInvestmentGrowth).toBeCloseTo(550);
+  });
+
   it('respects the annual EAP override if provided', () => {
     const res = calculateWithdrawals({
       ...baseInputs,

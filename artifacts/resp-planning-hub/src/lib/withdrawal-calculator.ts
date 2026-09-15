@@ -7,7 +7,10 @@ export interface WithdrawalInputs {
   annualEligibleCosts: number;
   annualTuitionCosts?: number;
   annualRoomBoardCosts?: number;
-  annualCostInflation: number; // Percentage, e.g. 3 for 3%
+  annualCostInflation: number; // Legacy combined percentage for saved/transferred plans
+  annualTuitionInflation?: number;
+  annualRoomBoardInflation?: number;
+  annualReturnRate?: number;
   studentOtherTaxableIncome: number;
   lowTaxThreshold: number; 
   studyStatus: 'full-time' | 'part-time';
@@ -27,6 +30,7 @@ export interface YearlyWithdrawal {
   inflatedCost: number;
   inflatedTuitionCost: number;
   inflatedRoomBoardCost: number;
+  investmentGrowth: number;
   
   suggestedEap: number;
   eapFromGrants: number;
@@ -57,6 +61,7 @@ export interface WithdrawalResults {
   totalCost: number;
   totalTuitionCost: number;
   totalRoomBoardCost: number;
+  totalInvestmentGrowth: number;
 }
 
 export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResults {
@@ -73,7 +78,15 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
     hasCostBreakdown ? inputs.annualTuitionCosts || 0 : inputs.annualEligibleCosts || 0
   );
   const annualRoomBoardCosts = Math.max(0, inputs.annualRoomBoardCosts || 0);
-  const annualCostInflation = Math.max(0, inputs.annualCostInflation || 0);
+  const annualTuitionInflation = Math.max(
+    0,
+    inputs.annualTuitionInflation ?? inputs.annualCostInflation ?? 0
+  );
+  const annualRoomBoardInflation = Math.max(
+    0,
+    inputs.annualRoomBoardInflation ?? inputs.annualCostInflation ?? 0
+  );
+  const annualReturnRate = Math.max(0, inputs.annualReturnRate ?? 0);
   const studentOtherTaxableIncome = Math.max(0, inputs.studentOtherTaxableIncome || 0);
   const lowTaxThreshold = Math.max(0, inputs.lowTaxThreshold || 0);
   const initialPeriodEapLimitFullTime = Math.max(0, inputs.initialPeriodEapLimitFullTime || 0);
@@ -92,9 +105,10 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
     const year = studyStartYear + i;
     
     // inflation
-    const inflationFactor = Math.pow(1 + annualCostInflation / 100, i);
-    const inflatedTuitionCost = annualTuitionCosts * inflationFactor;
-    const inflatedRoomBoardCost = annualRoomBoardCosts * inflationFactor;
+    const tuitionInflationFactor = Math.pow(1 + annualTuitionInflation / 100, i);
+    const roomBoardInflationFactor = Math.pow(1 + annualRoomBoardInflation / 100, i);
+    const inflatedTuitionCost = annualTuitionCosts * tuitionInflationFactor;
+    const inflatedRoomBoardCost = annualRoomBoardCosts * roomBoardInflationFactor;
     const inflatedCost = inflatedTuitionCost + inflatedRoomBoardCost;
     
     const startContributions = currentContributions;
@@ -136,6 +150,12 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
     
     const costFunded = suggestedEap + suggestedPse;
     const shortfall = Math.max(0, inflatedCost - costFunded);
+
+    // Assume withdrawals occur through the year, then grow the remaining RESP balance.
+    // New earnings are part of the EAP/investment-growth bucket.
+    const investmentGrowth =
+      (currentContributions + currentGrants + currentGrowth) * (annualReturnRate / 100);
+    currentGrowth += investmentGrowth;
     
     const endEapTotal = currentGrants + currentGrowth;
     const endBalance = currentContributions + endEapTotal;
@@ -159,6 +179,7 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
       inflatedCost,
       inflatedTuitionCost,
       inflatedRoomBoardCost,
+      investmentGrowth,
       suggestedEap,
       eapFromGrants,
       eapFromGrowth,
@@ -184,5 +205,6 @@ export function calculateWithdrawals(inputs: WithdrawalInputs): WithdrawalResult
     totalCost: projections.reduce((sum, p) => sum + p.inflatedCost, 0),
     totalTuitionCost: projections.reduce((sum, p) => sum + p.inflatedTuitionCost, 0),
     totalRoomBoardCost: projections.reduce((sum, p) => sum + p.inflatedRoomBoardCost, 0),
+    totalInvestmentGrowth: projections.reduce((sum, p) => sum + p.investmentGrowth, 0),
   };
 }

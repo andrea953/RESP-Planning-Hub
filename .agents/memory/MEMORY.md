@@ -1,3 +1,4 @@
 - [Family RESP balance allocation](family-resp-allocation.md) — estimate beneficiary balances from attributable contributions and grants; treat the account’s assets as pooled.
 - [Savings return glidepath](savings-return-glidepath.md) — support linear or target-allocation methods; use forward-looking asset-class assumptions, not past performance.
 - [CESG residency estimate](cesg-residency-estimate.md) — default residency to birth date, but let users override the start year for limited Canadian residency.
+- [Withdrawal growth timing](withdrawal-growth-timing.md) — apply returns after annual withdrawals; classify new earnings as EAP growth.

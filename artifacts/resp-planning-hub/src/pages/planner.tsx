@@ -730,12 +730,28 @@ export default function Planner() {
               <h3 className="font-medium text-foreground">Education Costs</h3>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="currentAnnualCost">Current Cost/Yr ($)</Label>
-                  <Input id="currentAnnualCost" type="number" min="0" value={activeBeneficiary.currentAnnualCost} onChange={handleNumChange('currentAnnualCost')} />
+                  <Label htmlFor="currentAnnualTuition">Annual Tuition ($)</Label>
+                  <Input id="currentAnnualTuition" type="number" min="0" value={activeBeneficiary.currentAnnualTuition || 0} onChange={handleNumChange('currentAnnualTuition')} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="yearsOfStudy">Years of Study</Label>
-                  <Input id="yearsOfStudy" type="number" min="1" max="10" value={activeBeneficiary.yearsOfStudy} onChange={handleNumChange('yearsOfStudy')} />
+                  <Label htmlFor="currentAnnualRoomBoard">Annual Room & Board ($)</Label>
+                  <Input id="currentAnnualRoomBoard" type="number" min="0" value={activeBeneficiary.currentAnnualRoomBoard || 0} onChange={handleNumChange('currentAnnualRoomBoard')} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="tuitionInflation">Tuition Inflation (%)</Label>
+                  <Input id="tuitionInflation" type="number" min="0" max="10" step="0.01" value={activeBeneficiary.tuitionInflation} onChange={handleNumChange('tuitionInflation')} />
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Defaults to the 2.23% national tuition CAGR from 2015/2016 to 2025/2026.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="roomBoardInflation">Room & Board Inflation (%)</Label>
+                  <Input id="roomBoardInflation" type="number" min="0" max="10" step="0.1" value={activeBeneficiary.roomBoardInflation ?? 2.1} onChange={handleNumChange('roomBoardInflation')} />
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Defaults to 2.1% and can be changed independently.
+                  </p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -744,12 +760,8 @@ export default function Planner() {
                   <Input id="expectedReturn" type="number" min="0" max="15" step="0.1" value={activeBeneficiary.expectedReturn} onChange={handleNumChange('expectedReturn')} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="tuitionInflation">Edu. Inflation (%)</Label>
-                  <Input id="tuitionInflation" type="number" min="0" max="10" step="0.1" value={activeBeneficiary.tuitionInflation} onChange={handleNumChange('tuitionInflation')} />
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Historical reference: national Canadian undergraduate tuition increased about 2.2% annually
-                    from 2015/2016 to 2025/2026 (Statistics Canada). Keep this assumption editable for your plan.
-                  </p>
+                  <Label htmlFor="yearsOfStudy">Years of Study</Label>
+                  <Input id="yearsOfStudy" type="number" min="1" max="10" value={activeBeneficiary.yearsOfStudy} onChange={handleNumChange('yearsOfStudy')} />
                 </div>
               </div>
               <div className="rounded-xl border bg-muted/30 p-4 space-y-3">
@@ -948,7 +960,9 @@ export default function Planner() {
             <div className="bg-card border rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-medium text-muted-foreground mb-1">Total Cost ({activeBeneficiary.yearsOfStudy} yrs)</p>
               <p className="text-3xl font-bold text-foreground">{formatCurrency(activeBeneficiaryResult?.totalInflatedCost || 0)}</p>
-              <p className="text-xs text-muted-foreground mt-2">Inflated at {activeBeneficiary.tuitionInflation}%/yr</p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Tuition {formatCurrency(activeBeneficiaryResult?.totalInflatedTuition || 0)} · Room & board {formatCurrency(activeBeneficiaryResult?.totalInflatedRoomBoard || 0)}
+              </p>
             </div>
             <div className={`border rounded-2xl p-5 shadow-sm ${(activeBeneficiaryResult?.gapOrSurplus ?? 0) >= 0 ? 'bg-primary/10 border-primary/20' : 'bg-destructive/10 border-destructive/20'}`}>
               <p className="text-sm font-medium mb-1 flex items-center gap-1">

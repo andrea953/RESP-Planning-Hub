@@ -4,8 +4,9 @@ import { parseTransferPayload, TransferPayload, TRANSFER_STORAGE_KEY } from '@/l
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
-import { AlertCircle, Wallet, Settings, ChevronDown, ChevronUp, AlertTriangle, ExternalLink, RefreshCw } from 'lucide-react';
+import { AlertCircle, Wallet, Settings, ChevronDown, ChevronUp, AlertTriangle, ExternalLink, RefreshCw, ArrowRightLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 function Label({ children, htmlFor, className }: { children: React.ReactNode; htmlFor?: string; className?: string }) {
   return <label htmlFor={htmlFor} className={`text-sm font-medium leading-none text-foreground ${className || ''}`}>{children}</label>;
@@ -42,7 +43,10 @@ const defaultInputs: WithdrawalInputs = {
   annualEligibleCosts: 20000,
   annualTuitionCosts: 12000,
   annualRoomBoardCosts: 8000,
-  annualCostInflation: 3,
+  annualCostInflation: 2.23,
+  annualTuitionInflation: 2.23,
+  annualRoomBoardInflation: 2.1,
+  annualReturnRate: 0,
   studentOtherTaxableIncome: 5000,
   lowTaxThreshold: 15000,
   studyStatus: 'full-time',
@@ -55,17 +59,45 @@ export default function WithdrawalPlanner() {
   const [eapOverrideStr, setEapOverrideStr] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [importedData, setImportedData] = useState<TransferPayload | null>(null);
+  const [rolloverMessage, setRolloverMessage] = useState<string | null>(null);
+
+  const applyTransferPayload = (parsed: TransferPayload) => {
+    setImportedData(parsed);
+    setInputs(prev => ({
+      ...prev,
+      ...parsed.mappedInputs,
+      annualTuitionInflation:
+        parsed.mappedInputs.annualTuitionInflation ??
+        parsed.mappedInputs.annualCostInflation ??
+        prev.annualTuitionInflation,
+      annualRoomBoardInflation:
+        parsed.mappedInputs.annualRoomBoardInflation ??
+        parsed.mappedInputs.annualCostInflation ??
+        prev.annualRoomBoardInflation,
+    }));
+    setRolloverMessage(null);
+  };
 
   useEffect(() => {
     const stored = localStorage.getItem(TRANSFER_STORAGE_KEY);
     if (stored) {
       const parsed = parseTransferPayload(stored);
       if (parsed) {
-        setImportedData(parsed);
-        setInputs(prev => ({ ...prev, ...parsed.mappedInputs }));
+        applyTransferPayload(parsed);
       }
     }
   }, []);
+
+  const loadSavingsPlannerValues = () => {
+    const parsed = parseTransferPayload(localStorage.getItem(TRANSFER_STORAGE_KEY));
+    if (!parsed) {
+      setRolloverMessage(
+        'No current Savings Planner rollover is available. Open a beneficiary in the Savings Planner and choose its rollover action first.'
+      );
+      return;
+    }
+    applyTransferPayload(parsed);
+  };
 
   const clearImport = () => {
     localStorage.removeItem(TRANSFER_STORAGE_KEY);
@@ -101,12 +133,25 @@ export default function WithdrawalPlanner() {
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
       
-      <header className="space-y-4">
-        <h1 className="text-3xl md:text-4xl font-bold text-foreground">Withdrawal Planner</h1>
-        <p className="text-lg text-muted-foreground max-w-3xl">
-          Coordinate your RESP withdrawals to maximize tax efficiency, limit student tax burdens, and fully fund education costs. 
-        </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-4">
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground">Withdrawal Planner</h1>
+          <p className="text-lg text-muted-foreground max-w-3xl">
+            Coordinate your RESP withdrawals to maximize tax efficiency, limit student tax burdens, and fully fund education costs.
+          </p>
+        </div>
+        <Button onClick={loadSavingsPlannerValues} className="sm:mt-1 shrink-0">
+          <ArrowRightLeft className="mr-2 h-4 w-4" />
+          Roll over values from Savings Planner
+        </Button>
       </header>
+
+      {rolloverMessage && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{rolloverMessage}</AlertDescription>
+        </Alert>
+      )}
 
       {importedData && (
         <div className="bg-primary/5 border border-primary/20 p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6 relative animate-in fade-in zoom-in-95">
@@ -268,10 +313,25 @@ export default function WithdrawalPlanner() {
                   <Input id="annualRoomBoardCosts" type="number" min="0" value={inputs.annualRoomBoardCosts || 0} onChange={handleNumChange('annualRoomBoardCosts')} />
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="annualTuitionInflation">Tuition Inflation %</Label>
+                  <Input id="annualTuitionInflation" type="number" min="0" step="0.01" value={inputs.annualTuitionInflation ?? inputs.annualCostInflation} onChange={handleNumChange('annualTuitionInflation')} />
+                  <p className="text-xs text-muted-foreground">Defaults to the 10-year national tuition CAGR.</p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="annualRoomBoardInflation">Room & Board Inflation %</Label>
+                  <Input id="annualRoomBoardInflation" type="number" min="0" step="0.1" value={inputs.annualRoomBoardInflation ?? inputs.annualCostInflation} onChange={handleNumChange('annualRoomBoardInflation')} />
+                  <p className="text-xs text-muted-foreground">Defaults to 2.1%.</p>
+                </div>
+              </div>
               <div className="space-y-1.5">
-                <Label htmlFor="annualCostInflation">Cost Inflation %</Label>
-                <Input id="annualCostInflation" type="number" min="0" step="0.1" value={inputs.annualCostInflation} onChange={handleNumChange('annualCostInflation')} />
-                <p className="text-xs text-muted-foreground">Applied to both tuition and room/board.</p>
+                <Label htmlFor="annualReturnRate">Annual Return During Withdrawals %</Label>
+                <Input id="annualReturnRate" type="number" min="0" max="15" step="0.1" value={inputs.annualReturnRate ?? 0} onChange={handleNumChange('annualReturnRate')} />
+                <p className="text-xs text-muted-foreground">
+                  Standalone plans default to 0%. A Savings Planner rollover uses its final projected return.
+                  Growth is applied to the balance remaining after each year’s withdrawals and is treated as EAP growth.
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="studyStatus">Study Status</Label>
@@ -364,13 +424,30 @@ export default function WithdrawalPlanner() {
           )}
           
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
             <div className="bg-card border rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-medium text-muted-foreground mb-1">Total Funded</p>
               <p className="text-3xl font-bold text-foreground">{formatCurrency(results.totalEap + results.totalPse)}</p>
               <p className="text-xs text-muted-foreground mt-2">Against {formatCurrency(results.totalCost)} total cost</p>
               <p className="text-[11px] text-muted-foreground mt-1">
                 {formatCurrency(results.totalTuitionCost)} tuition + {formatCurrency(results.totalRoomBoardCost)} room/board
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                {inputs.annualReturnRate ?? 0}% return · {formatCurrency(results.totalInvestmentGrowth)} projected growth during withdrawals
+              </p>
+            </div>
+            <div className="bg-card border border-primary/20 rounded-2xl p-5 shadow-sm">
+              <p className="text-sm font-medium text-muted-foreground mb-1">Value at Education Start</p>
+              <p className="text-3xl font-bold text-primary">
+                {formatCurrency(results.projections[0]?.startBalance ?? (
+                  inputs.contributionAvailable + inputs.grantsAvailable + inputs.growthAvailable
+                ))}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Opening RESP value before withdrawals
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Contributions + grants + investment growth
               </p>
             </div>
             <div className="bg-card border rounded-2xl p-5 shadow-sm">

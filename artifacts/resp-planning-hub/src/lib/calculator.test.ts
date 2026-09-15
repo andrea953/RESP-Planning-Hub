@@ -52,6 +52,24 @@ describe('calculateRESP', () => {
     expect(result.inflatedAnnualCost).toBeCloseTo(expectedFirstYear, 0);
   });
 
+  it('inflates tuition and room and board at different rates', () => {
+    const result = calculateRESP({
+      ...defaultAssumptions,
+      childAge: 17,
+      educationStartAge: 18,
+      contributionAmount: 0,
+      currentAnnualTuition: 10000,
+      currentAnnualRoomBoard: 10000,
+      tuitionInflation: 10,
+      roomBoardInflation: 2,
+      yearsOfStudy: 1,
+    });
+
+    expect(result.inflatedAnnualTuition).toBeCloseTo(11000);
+    expect(result.inflatedAnnualRoomBoard).toBeCloseTo(10200);
+    expect(result.totalInflatedCost).toBeCloseTo(21200);
+  });
+
   it('does not give CESG after age 17', () => {
     const lateStart = {
       ...defaultAssumptions,
