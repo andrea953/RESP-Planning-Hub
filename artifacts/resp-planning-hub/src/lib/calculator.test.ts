@@ -154,4 +154,20 @@ describe('calculateRESP', () => {
 
     expect(result.projections.map(year => year.annualReturnRate)).toEqual([5, 5]);
   });
+
+  it('supports the education target-date equity glidepath shape', () => {
+    const result = calculateRESP({
+      ...defaultAssumptions,
+      expectedReturn: 5,
+      glidepathEndReturn: 2,
+      glidepathStyle: 'education_target_date',
+    });
+
+    expect(result.projections[0].annualReturnRate).toBeCloseTo(5); // 18 years out: 80% equity
+    expect(result.projections[6].annualReturnRate).toBeCloseTo(4.6); // 12 years out: 70%
+    expect(result.projections[9].annualReturnRate).toBeCloseTo(3.8); // 9 years out: 50%
+    expect(result.projections[12].annualReturnRate).toBeCloseTo(3.24); // 6 years out: 36%
+    expect(result.projections[15].annualReturnRate).toBeCloseTo(2.6); // 3 years out: 20%
+    expect(result.projections[17].annualReturnRate).toBeCloseTo(2); // enrolment year: 5%
+  });
 });

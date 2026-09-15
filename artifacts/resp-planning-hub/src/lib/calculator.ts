@@ -6,6 +6,7 @@ export interface CalculatorAssumptions {
   contributionFrequency: 'monthly' | 'annual';
   expectedReturn: number; // percentage, e.g. 5
   glidepathEndReturn?: number; // percentage in the final year before school
+  glidepathStyle?: 'linear' | 'education_target_date';
   tuitionInflation: number; // percentage, e.g. 3
   currentAnnualCost: number;
   yearsOfStudy: number;
@@ -85,8 +86,36 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
     const projectionYears = educationStartAge - childAge;
     const hasGlidepath = assumptions.glidepathEndReturn !== undefined;
     const glidepathProgress = projectionYears > 1 ? yearIndex / (projectionYears - 1) : 1;
+    const yearsUntilEnrollment = Math.max(0, educationStartAge - age);
+    const targetDateEquityRisk = (() => {
+      const targets = [
+        { years: 18, equity: 80 },
+        { years: 15, equity: 80 },
+        { years: 12, equity: 70 },
+        { years: 9, equity: 50 },
+        { years: 6, equity: 36 },
+        { years: 3, equity: 20 },
+        { years: 0, equity: 5 }
+      ];
+      if (yearsUntilEnrollment >= targets[0].years) return targets[0].equity;
+      if (yearsUntilEnrollment <= targets[targets.length - 1].years) return targets[targets.length - 1].equity;
+
+      for (let index = 0; index < targets.length - 1; index++) {
+        const upper = targets[index];
+        const lower = targets[index + 1];
+        if (yearsUntilEnrollment <= upper.years && yearsUntilEnrollment >= lower.years) {
+          const progress = (upper.years - yearsUntilEnrollment) / (upper.years - lower.years);
+          return upper.equity + (lower.equity - upper.equity) * progress;
+        }
+      }
+      return 5;
+    })();
     const annualReturnPercent = hasGlidepath
-      ? expectedReturn + (assumptions.glidepathEndReturn! - expectedReturn) * glidepathProgress
+      ? assumptions.glidepathStyle === 'education_target_date'
+        ? assumptions.glidepathEndReturn! +
+          ((targetDateEquityRisk - 5) / (80 - 5)) *
+            (expectedReturn - assumptions.glidepathEndReturn!)
+        : expectedReturn + (assumptions.glidepathEndReturn! - expectedReturn) * glidepathProgress
       : expectedReturn;
     const returnRate = annualReturnPercent / 100;
     const startBalance = balance;

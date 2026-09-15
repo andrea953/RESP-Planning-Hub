@@ -739,7 +739,8 @@ export default function Planner() {
                     checked={activeBeneficiary.glidepathEndReturn !== undefined}
                     onChange={(e) => updateBeneficiary(b => ({
                       ...b,
-                      glidepathEndReturn: e.target.checked ? Math.min(b.expectedReturn, 2) : undefined
+                    glidepathEndReturn: e.target.checked ? Math.min(b.expectedReturn, 2) : undefined,
+                    glidepathStyle: e.target.checked ? (b.glidepathStyle || 'linear') : undefined
                     }))}
                   />
                   <span>
@@ -750,21 +751,48 @@ export default function Planner() {
                   </span>
                 </label>
                 {activeBeneficiary.glidepathEndReturn !== undefined && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="glidepathEndReturn">Return in final year before school (%)</Label>
-                    <Input
-                      id="glidepathEndReturn"
-                      type="number"
-                      min="0"
-                      max="15"
-                      step="0.1"
-                      value={activeBeneficiary.glidepathEndReturn}
-                      onChange={handleNumChange('glidepathEndReturn')}
-                    />
-                    <p className="text-[11px] text-muted-foreground">
-                      The planner changes the annual rate linearly from {activeBeneficiary.expectedReturn}% today
-                      to {activeBeneficiary.glidepathEndReturn}% in the final projection year.
-                    </p>
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="glidepathStyle">Glidepath method</Label>
+                      <Select
+                        value={activeBeneficiary.glidepathStyle || 'linear'}
+                        onChange={(e) => updateBeneficiary(b => ({
+                          ...b,
+                          glidepathStyle: e.target.value as 'linear' | 'education_target_date'
+                        }))}
+                        options={[
+                          { value: 'linear', label: 'Linear return glidepath' },
+                          { value: 'education_target_date', label: 'Education target-date glidepath' }
+                        ]}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="glidepathEndReturn">Return in final year before school (%)</Label>
+                      <Input
+                        id="glidepathEndReturn"
+                        type="number"
+                        min="0"
+                        max="15"
+                        step="0.1"
+                        value={activeBeneficiary.glidepathEndReturn}
+                        onChange={handleNumChange('glidepathEndReturn')}
+                      />
+                      <p className="text-[11px] text-muted-foreground">
+                        {activeBeneficiary.glidepathStyle === 'education_target_date'
+                          ? 'Uses the white paper’s target-date equity pattern: 80% early, then lower targets at 12, 9, 6, 3, and 0 years to enrolment. The app estimates returns from that mix.'
+                          : `Changes the annual rate linearly from ${activeBeneficiary.expectedReturn}% today to ${activeBeneficiary.glidepathEndReturn}% in the final projection year.`}
+                      </p>
+                      {activeBeneficiary.glidepathStyle === 'education_target_date' && (
+                        <a
+                          href="https://www.justwealth.com/wp-content/uploads/2026/01/Justwealth-RESP-WhitePaper-Jan-2026.pdf?x62834"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] text-primary hover:underline"
+                        >
+                          Based on the Justwealth RESP Education Glide Path white paper
+                        </a>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
