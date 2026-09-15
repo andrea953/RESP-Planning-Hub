@@ -118,6 +118,38 @@ describe('calculateCESGSchedule', () => {
     expect(result.summary.error).toContain('past the eligible age');
   });
 
+  it('starts estimated CESG room in the residency start year', () => {
+    const input: CESGScheduleInput = {
+      birthDate: `${currentYear - 6}-01-01`,
+      residencyStartDate: `${currentYear - 2}-06-15`,
+      basicCESGToDate: 0,
+      currentYearContributions: 0,
+      currentYearBasicCESG: 0,
+      lifetimeContributionsToDate: 0
+    };
+    const result = calculateCESGSchedule(input);
+
+    // Residency begins in the currentYear - 2 calendar year: three accrued years.
+    expect(result.summary.estimatedBasicRoomAccrued).toBe(1500);
+    expect(result.summary.estimatedUnusedRoom).toBe(1500);
+    expect(result.schedule[0].expectedAdditionalBasicCESG).toBe(1000);
+  });
+
+  it('does not estimate current-year CESG before a future residency start year', () => {
+    const input: CESGScheduleInput = {
+      birthDate: `${currentYear - 2}-01-01`,
+      residencyStartDate: `${currentYear + 1}-01-01`,
+      basicCESGToDate: 0,
+      currentYearContributions: 2500,
+      currentYearBasicCESG: 0,
+      lifetimeContributionsToDate: 2500
+    };
+    const result = calculateCESGSchedule(input);
+
+    expect(result.schedule[0].expectedAdditionalBasicCESG).toBe(0);
+    expect(result.schedule[0].recommendedAdditionalContribution).toBe(0);
+  });
+
   it('clamps negative or malformed values', () => {
     const input: CESGScheduleInput = {
       birthDate: `${currentYear - 2}-01-01`,

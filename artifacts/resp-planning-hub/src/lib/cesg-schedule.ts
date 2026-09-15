@@ -1,5 +1,6 @@
 export interface CESGScheduleInput {
   birthDate: string; // YYYY-MM-DD
+  residencyStartDate?: string; // YYYY-MM-DD; optional Canadian residency start for estimating CESG room
   basicCESGToDate: number;
   currentYearContributions: number;
   currentYearBasicCESG: number;
@@ -61,13 +62,22 @@ export function calculateCESGSchedule(input: CESGScheduleInput): CESGScheduleRes
   }
 
   const birthYear = birthDate.getFullYear();
+  let residencyStartYear = PROGRAM_START_YEAR;
+  if (input.residencyStartDate) {
+    const residencyStartDate = new Date(input.residencyStartDate);
+    if (isNaN(residencyStartDate.getTime())) {
+      summary.error = "Invalid Canadian residency start date provided.";
+      return { schedule: [], summary };
+    }
+    residencyStartYear = residencyStartDate.getFullYear();
+  }
 
   let cumulativeBasicCESG = Math.max(0, input.basicCESGToDate || 0);
   let cumulativeContributions = Math.max(0, input.lifetimeContributionsToDate || 0);
   
   // Calculate accrued room up to current year
   let accruedRoom = 0;
-  const startYear = Math.max(birthYear, PROGRAM_START_YEAR);
+  const startYear = Math.max(birthYear, PROGRAM_START_YEAR, residencyStartYear);
   const endAccrualYear = Math.min(currentYear, birthYear + 17);
   
   if (endAccrualYear >= startYear) {
@@ -108,7 +118,10 @@ export function calculateCESGSchedule(input: CESGScheduleInput): CESGScheduleRes
     
     let unusedCarryForward = Math.max(0, accruedToPrevYear - cesgAtStartOfYear);
     
-    let maxCesgForYear = 500 + Math.min(500, unusedCarryForward);
+    const residentForGrantEstimate = y >= startYear;
+    let maxCesgForYear = residentForGrantEstimate
+      ? 500 + Math.min(500, unusedCarryForward)
+      : 0;
     
     let lifetimeRemainingAtStartOfYear = LIFETIME_CESG_LIMIT - cesgAtStartOfYear;
     maxCesgForYear = Math.min(maxCesgForYear, lifetimeRemainingAtStartOfYear);

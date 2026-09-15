@@ -191,6 +191,9 @@ export default function Planner() {
     updateBeneficiary(prev => {
       const next = { ...prev, [field]: e.target.value };
       if (field === 'birthDate' && e.target.value) {
+        if (!prev.residencyStartDate || prev.residencyStartDate === prev.birthDate) {
+          next.residencyStartDate = e.target.value;
+        }
         const birthDateObj = new Date(e.target.value);
         if (!isNaN(birthDateObj.getTime())) {
           const currentYear = new Date().getFullYear();
@@ -347,6 +350,7 @@ export default function Planner() {
     if (!activeBeneficiary || !activeBeneficiary.birthDate) return null;
     return calculateCESGSchedule({
       birthDate: activeBeneficiary.birthDate,
+      residencyStartDate: activeBeneficiary.residencyStartDate || undefined,
       basicCESGToDate: activeBeneficiary.basicCESGToDate ?? activeBeneficiary.priorCESG ?? 0,
       currentYearContributions: activeBeneficiary.currentYearContributions ?? 0,
       currentYearBasicCESG: activeBeneficiary.currentYearBasicCESG ?? 0,
@@ -648,6 +652,19 @@ export default function Planner() {
                   <Label htmlFor="educationStartAge">School Start Age</Label>
                   <Input id="educationStartAge" type="number" min={activeBeneficiary.childAge} max="25" value={activeBeneficiary.educationStartAge} onChange={handleNumChange('educationStartAge')} />
                 </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="residencyStartDate">Canadian residency date for CESG estimate</Label>
+                <Input
+                  id="residencyStartDate"
+                  type="date"
+                  value={activeBeneficiary.residencyStartDate || ''}
+                  onChange={handleStringChange('residencyStartDate')}
+                />
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Defaults to the birth date. Change it if the child became resident in Canada later;
+                  earlier calendar years may then not be available for CESG purposes.
+                </p>
               </div>
             </div>
 
@@ -1220,7 +1237,8 @@ export default function Planner() {
               )}
 
               <div className="bg-muted/30 p-4 rounded-xl text-xs text-muted-foreground space-y-2 border">
-                <p><strong>Educational Estimate Only:</strong> This calculator estimates basic CESG room based on birth year. It assumes Canadian residency and eligibility for all years since birth (or 1998, whichever is later). It does not track provincial grants or the Canada Learning Bond (CLB).</p>
+                <p><strong>Educational Estimate Only:</strong> This calculator estimates Basic CESG room from the birth year or the entered Canadian residency start year, whichever is later. It does not track provincial grants or the Canada Learning Bond (CLB).</p>
+                <p><strong>Confirm with your promoter:</strong> Residency status, the date a child became eligible, prior grant records, and the timing of contributions can affect the actual CESG available. Ask your financial institution or RESP promoter to confirm the official record before making a large contribution.</p>
                 <p><strong>Catch-up Rules:</strong> You can carry forward unused basic CESG room, but you can only catch up one year at a time. This means the maximum basic CESG in a year is $1,000 (requiring a $5,000 contribution). <strong>Promoter verification required:</strong> Always confirm exact accumulated room and limits with your financial institution or the CRA before making large deposits.</p>
               </div>
             </>

@@ -8,6 +8,7 @@ export interface BeneficiaryAllocation extends CalculatorAssumptions {
   // We'll store active scenario on the beneficiary to persist it
   activeScenarioId?: string;
   birthDate?: string;
+  residencyStartDate?: string;
   basicCESGToDate?: number;
   currentYearContributions?: number;
   currentYearBasicCESG?: number;
@@ -81,6 +82,7 @@ export const defaultBeneficiary: Omit<BeneficiaryAllocation, 'id' | 'name'> = {
   priorCESG: 0,
   activeScenarioId: 'annual_grant',
   birthDate: `${new Date().getFullYear()}-01-01`,
+  residencyStartDate: '',
   basicCESGToDate: 0,
   currentYearContributions: 0,
   currentYearBasicCESG: 0,
@@ -218,7 +220,8 @@ export function validateHouseholdState(state: any): HouseholdState {
         ...defaultBeneficiary,
         ...ben, // overwrite defaults with saved values
         id: ben.id || generateId(),
-        name: ben.name || 'Child'
+        name: ben.name || 'Child',
+        residencyStartDate: ben.residencyStartDate || ben.birthDate || defaultBeneficiary.birthDate
       };
       // Migrate priorCESG to basicCESGToDate if basicCESGToDate is newly added
       if (b.basicCESGToDate === 0 && b.priorCESG > 0 && ben.basicCESGToDate === undefined) {
