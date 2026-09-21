@@ -34,7 +34,10 @@ export function createTransferPayload(
     0;
   const finalSavingsYear = result.projections[result.projections.length - 1];
   const finalSavingsReturn =
-    finalSavingsYear?.annualReturnRate ?? assumptions.expectedReturn;
+    assumptions.glidepathStyle !== 'education_target_date' &&
+    assumptions.glidepathEndReturn !== undefined
+      ? assumptions.glidepathEndReturn
+      : finalSavingsYear?.annualReturnRate ?? assumptions.expectedReturn;
   
   const yearsUntilSchool = Math.max(0, assumptions.educationStartAge - assumptions.childAge);
   const studyStartYear = new Date().getFullYear() + yearsUntilSchool;

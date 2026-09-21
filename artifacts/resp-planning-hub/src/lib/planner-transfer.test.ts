@@ -97,4 +97,23 @@ describe('planner-transfer', () => {
     expect(result.projections[0].annualReturnRate).toBeCloseTo(2.66);
     expect(payload.mappedInputs.annualReturnRate).toBe(2.7);
   });
+
+  it('rolls over the explicitly entered linear glidepath end return', () => {
+    const assumptions = {
+      ...defaultBeneficiary,
+      glidepathStyle: 'linear' as const,
+      glidepathEndReturn: 4,
+    };
+    const result = calculateRESP(assumptions);
+    const finalProjection = result.projections[result.projections.length - 1];
+    const payload = createTransferPayload('Acc', 'Ben', assumptions, {
+      ...result,
+      projections: [
+        ...result.projections.slice(0, -1),
+        { ...finalProjection, annualReturnRate: 2.66 }
+      ]
+    });
+
+    expect(payload.mappedInputs.annualReturnRate).toBe(4);
+  });
 });
