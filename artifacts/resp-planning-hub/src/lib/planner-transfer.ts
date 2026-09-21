@@ -33,6 +33,8 @@ export function createTransferPayload(
     assumptions.currentAnnualRoomBoard ??
     0;
   const finalSavingsYear = result.projections[result.projections.length - 1];
+  const finalSavingsReturn =
+    finalSavingsYear?.annualReturnRate ?? assumptions.expectedReturn;
   
   const yearsUntilSchool = Math.max(0, assumptions.educationStartAge - assumptions.childAge);
   const studyStartYear = new Date().getFullYear() + yearsUntilSchool;
@@ -54,7 +56,8 @@ export function createTransferPayload(
       annualCostInflation: assumptions.tuitionInflation,
       annualTuitionInflation: assumptions.tuitionInflation,
       annualRoomBoardInflation: assumptions.roomBoardInflation ?? assumptions.tuitionInflation,
-      annualReturnRate: finalSavingsYear?.annualReturnRate ?? assumptions.expectedReturn
+      // Match the one-decimal rate displayed in the Savings Planner table.
+      annualReturnRate: Math.round(finalSavingsReturn * 10) / 10
     }
   };
 }

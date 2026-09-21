@@ -76,8 +76,25 @@ describe('planner-transfer', () => {
     expect(payload.mappedInputs.annualRoomBoardCosts).toBeCloseTo(10200);
     expect(payload.mappedInputs.annualTuitionInflation).toBe(10);
     expect(payload.mappedInputs.annualRoomBoardInflation).toBe(2);
-    expect(payload.mappedInputs.annualReturnRate).toBe(
-      result.projections[result.projections.length - 1].annualReturnRate
+    const finalDisplayedReturn = Number(
+      result.projections[result.projections.length - 1].annualReturnRate.toFixed(1)
     );
+    expect(payload.mappedInputs.annualReturnRate).toBe(finalDisplayedReturn);
+  });
+
+  it('uses the same one-decimal final return shown in the Savings Planner', () => {
+    const assumptions = {
+      ...defaultBeneficiary,
+      childAge: 17,
+      educationStartAge: 18,
+      glidepathStyle: 'education_target_date' as const,
+      glidepathEndReturn: 2,
+      glidepathAnnualFees: 0.7,
+    };
+    const result = calculateRESP(assumptions);
+    const payload = createTransferPayload('Acc', 'Ben', assumptions, result);
+
+    expect(result.projections[0].annualReturnRate).toBeCloseTo(2.66);
+    expect(payload.mappedInputs.annualReturnRate).toBe(2.7);
   });
 });
