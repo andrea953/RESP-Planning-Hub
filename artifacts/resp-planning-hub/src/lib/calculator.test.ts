@@ -107,6 +107,35 @@ describe('calculateRESP', () => {
     expect(result.totalCESG).toBe(7200);
   });
 
+  it('applies residency-based catch-up grants to the year-by-year projection', () => {
+    const currentYear = new Date().getFullYear();
+    const result = calculateRESP({
+      ...defaultAssumptions,
+      childAge: 12,
+      educationStartAge: 18,
+      birthDate: `${currentYear - 12}-07-13`,
+      residencyStartDate: `${currentYear - 1}-01-01`,
+      contributionSchedule: Array(6).fill(5000),
+    });
+
+    expect(result.projections[0].cesgReceived).toBe(1000);
+    expect(result.projections[1].cesgReceived).toBe(500);
+  });
+
+  it('does not award catch-up CESG in the residency start year', () => {
+    const currentYear = new Date().getFullYear();
+    const result = calculateRESP({
+      ...defaultAssumptions,
+      childAge: 12,
+      educationStartAge: 18,
+      birthDate: `${currentYear - 12}-07-13`,
+      residencyStartDate: `${currentYear}-01-01`,
+      contributionSchedule: Array(6).fill(5000),
+    });
+
+    expect(result.projections[0].cesgReceived).toBe(500);
+  });
+
   it('handles levelized schedules and limits totals exactly', () => {
     const level3 = {
       ...defaultAssumptions,

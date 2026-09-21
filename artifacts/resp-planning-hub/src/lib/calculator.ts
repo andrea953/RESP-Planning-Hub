@@ -21,6 +21,10 @@ export interface CalculatorAssumptions {
   contributionSchedule?: number[];
   priorContributions?: number;
   priorCESG?: number;
+  birthDate?: string;
+  residencyStartDate?: string;
+  currentYearContributions?: number;
+  currentYearBasicCESG?: number;
 }
 
 export interface YearProjection {
@@ -92,6 +96,16 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
     assumptions.currentAnnualRoomBoard || 0
   );
   const cesgRate = basicCESGRate / 100;
+  const currentYear = new Date().getFullYear();
+  const dateYear = (value?: string) => {
+    const match = value ? /^(\d{4})-\d{2}-\d{2}$/.exec(value) : null;
+    return match ? Number(match[1]) : undefined;
+  };
+  const birthYear = dateYear(assumptions.birthDate) ?? currentYear - childAge;
+  const residencyStartYear = dateYear(assumptions.residencyStartDate) ?? birthYear;
+  const cesgEligibilityStartYear = Math.max(1998, birthYear, residencyStartYear);
+  const currentYearContributions = Math.max(0, assumptions.currentYearContributions || 0);
+  const currentYearBasicCESG = Math.max(0, assumptions.currentYearBasicCESG || 0);
 
   const annualContribution = contributionFrequency === 'monthly' ? contributionAmount * 12 : contributionAmount;
   
@@ -164,12 +178,41 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
     let maxAllowedContribution = lifetimeContributionLimit - currentAccumulatedContributions;
     let actualContribution = Math.min(baseContribution, Math.max(0, maxAllowedContribution));
     
-    // CESG Eligibility: typically only up to age 17
+    // Basic CESG room accrues by calendar year while the beneficiary is eligible.
+    // Unused room can raise the annual basic CESG maximum by at most one additional
+    // year's amount. Current-year recorded grants are already included in priorCESG.
     let actualCESG = 0;
-    if (age <= 17) {
-      let maxPossibleCESG = lifetimeCESGMax - currentAccumulatedCESG;
-      let calculatedCESG = actualContribution * cesgRate;
-      actualCESG = Math.min(calculatedCESG, annualCESGMax, Math.max(0, maxPossibleCESG));
+    const projectionYear = currentYear + yearIndex;
+    const eligibleForCESG =
+      age <= 17 &&
+      projectionYear >= cesgEligibilityStartYear;
+    if (eligibleForCESG) {
+      const isCurrentYear = yearIndex === 0;
+      const alreadyContributedThisYear = isCurrentYear ? currentYearContributions : 0;
+      const alreadyReceivedThisYear = isCurrentYear ? currentYearBasicCESG : 0;
+      const cesgAtStartOfYear = Math.max(
+        0,
+        currentAccumulatedCESG - alreadyReceivedThisYear
+      );
+      const previousYear = projectionYear - 1;
+      const eligibleYearsBeforeThisYear = previousYear >= cesgEligibilityStartYear
+        ? Math.min(previousYear, birthYear + 17) - cesgEligibilityStartYear + 1
+        : 0;
+      const accruedRoomBeforeYear = Math.max(0, eligibleYearsBeforeThisYear) * annualCESGMax;
+      const unusedCarryForward = Math.max(0, accruedRoomBeforeYear - cesgAtStartOfYear);
+      const annualGrantLimit =
+        annualCESGMax + Math.min(annualCESGMax, unusedCarryForward);
+      const lifetimeRemainingAtStart =
+        lifetimeCESGMax - cesgAtStartOfYear;
+      const totalGrantSupportedByContributions =
+        (alreadyContributedThisYear + actualContribution) * cesgRate;
+      const expectedTotalGrantForYear = Math.min(
+        annualGrantLimit,
+        totalGrantSupportedByContributions,
+        Math.max(0, lifetimeRemainingAtStart)
+      );
+
+      actualCESG = Math.max(0, expectedTotalGrantForYear - alreadyReceivedThisYear);
     }
     
     // Simple annual compounding
@@ -185,7 +228,7 @@ export function calculateRESP(assumptions: CalculatorAssumptions): CalculatorRes
     totalGrowth += growth;
 
     projections.push({
-      year: new Date().getFullYear() + yearIndex,
+      year: projectionYear,
       childAge: age,
       startBalance,
       familyContribution: actualContribution,

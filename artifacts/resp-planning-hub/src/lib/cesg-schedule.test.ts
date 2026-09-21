@@ -135,6 +135,40 @@ describe('calculateCESGSchedule', () => {
     expect(result.schedule[0].expectedAdditionalBasicCESG).toBe(1000);
   });
 
+  it('does not shift a January 1 residency date into the prior calendar year', () => {
+    const input: CESGScheduleInput = {
+      birthDate: `${currentYear - 12}-07-13`,
+      residencyStartDate: `${currentYear - 1}-01-01`,
+      basicCESGToDate: 0,
+      currentYearContributions: 0,
+      currentYearBasicCESG: 0,
+      lifetimeContributionsToDate: 0
+    };
+    const result = calculateCESGSchedule(input);
+
+    expect(result.summary.estimatedBasicRoomAccrued).toBe(1000);
+    expect(result.schedule[0].expectedAdditionalBasicCESG).toBe(1000);
+    expect(result.schedule[0].estimatedUnusedRoomAfterYear).toBe(0);
+    expect(result.schedule[1].expectedAdditionalBasicCESG).toBe(500);
+    expect(result.schedule[1].catchUpCESGUsed).toBe(0);
+  });
+
+  it('does not treat the residency start year as catch-up room', () => {
+    const input: CESGScheduleInput = {
+      birthDate: `${currentYear - 12}-07-13`,
+      residencyStartDate: `${currentYear}-01-01`,
+      basicCESGToDate: 0,
+      currentYearContributions: 0,
+      currentYearBasicCESG: 0,
+      lifetimeContributionsToDate: 0
+    };
+    const result = calculateCESGSchedule(input);
+
+    expect(result.summary.estimatedBasicRoomAccrued).toBe(500);
+    expect(result.schedule[0].expectedAdditionalBasicCESG).toBe(500);
+    expect(result.schedule[0].catchUpCESGUsed).toBe(0);
+  });
+
   it('does not estimate current-year CESG before a future residency start year', () => {
     const input: CESGScheduleInput = {
       birthDate: `${currentYear - 2}-01-01`,

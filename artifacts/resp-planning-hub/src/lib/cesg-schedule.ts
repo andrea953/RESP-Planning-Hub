@@ -39,6 +39,15 @@ const LIFETIME_CESG_LIMIT = 7200;
 const LIFETIME_CONTRIB_LIMIT = 50000;
 const PROGRAM_START_YEAR = 1998;
 
+function parseCalendarYear(value: string): number | null {
+  const match = /^(\d{4})-\d{2}-\d{2}$/.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? null : year;
+}
+
 export function calculateCESGSchedule(input: CESGScheduleInput): CESGScheduleResult {
   const currentYear = new Date().getFullYear();
   const summary: CESGSummary = {
@@ -55,21 +64,20 @@ export function calculateCESGSchedule(input: CESGScheduleInput): CESGScheduleRes
     return { schedule: [], summary };
   }
 
-  const birthDate = new Date(input.birthDate);
-  if (isNaN(birthDate.getTime())) {
+  const birthYear = parseCalendarYear(input.birthDate);
+  if (birthYear === null) {
     summary.error = "Invalid birth date provided.";
     return { schedule: [], summary };
   }
 
-  const birthYear = birthDate.getFullYear();
   let residencyStartYear = PROGRAM_START_YEAR;
   if (input.residencyStartDate) {
-    const residencyStartDate = new Date(input.residencyStartDate);
-    if (isNaN(residencyStartDate.getTime())) {
+    const parsedResidencyStartYear = parseCalendarYear(input.residencyStartDate);
+    if (parsedResidencyStartYear === null) {
       summary.error = "Invalid Canadian residency start date provided.";
       return { schedule: [], summary };
     }
-    residencyStartYear = residencyStartDate.getFullYear();
+    residencyStartYear = parsedResidencyStartYear;
   }
 
   let cumulativeBasicCESG = Math.max(0, input.basicCESGToDate || 0);
