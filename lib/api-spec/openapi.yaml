@@ -10,7 +10,106 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: clients
+    description: Private advisor client plans
 paths:
+  /clients:
+    get:
+      operationId: listClients
+      tags: [clients]
+      responses:
+        "200":
+          description: Advisor's clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClientPlan" }
+    post:
+      operationId: createClient
+      tags: [clients]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientInput" }
+      responses:
+        "201":
+          description: Client created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientPlan" }
+  /clients/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getClient
+      tags: [clients]
+      responses:
+        "200":
+          description: Client plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientPlan" }
+    patch:
+      operationId: updateClient
+      tags: [clients]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientUpdate" }
+      responses:
+        "200":
+          description: Saved client plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientPlan" }
+    delete:
+      operationId: deleteClient
+      tags: [clients]
+      responses:
+        "204":
+          description: Client deleted
+  /clients/{id}/share:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: createClientShare
+      tags: [clients]
+      responses:
+        "200":
+          description: New private link (replaces previous link)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShareLink" }
+    delete:
+      operationId: revokeClientShare
+      tags: [clients]
+      responses:
+        "204":
+          description: Link revoked
+  /shared/{token}:
+    get:
+      operationId: getSharedClient
+      tags: [clients]
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string, minLength: 40, maxLength: 100 }
+      responses:
+        "200":
+          description: Read-only shared client file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SharedClientPlan" }
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +125,53 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    ClientPlan:
+      type: object
+      required: [id, name, savingsState, withdrawalInputs, isShared, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        savingsState:
+          type: ["object", "null"]
+          additionalProperties: true
+        withdrawalInputs:
+          type: ["object", "null"]
+          additionalProperties: true
+        isShared: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SharedClientPlan:
+      type: object
+      required: [name, savingsState, withdrawalInputs, updatedAt]
+      properties:
+        name: { type: string }
+        savingsState:
+          type: ["object", "null"]
+          additionalProperties: true
+        withdrawalInputs:
+          type: ["object", "null"]
+          additionalProperties: true
+        updatedAt: { type: string, format: date-time }
+    ShareLink:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string }
+    ClientInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+    ClientUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        savingsState:
+          type: ["object", "null"]
+          additionalProperties: true
+        withdrawalInputs:
+          type: ["object", "null"]
+          additionalProperties: true
     HealthStatus:
       type: object
       properties:

@@ -2,3 +2,4 @@
 - [Savings return glidepath](savings-return-glidepath.md) — support linear or target-allocation methods; use forward-looking asset-class assumptions, not past performance.
 - [CESG residency estimate](cesg-residency-estimate.md) — default residency to birth date, but let users override the start year for limited Canadian residency.
 - [Withdrawal growth timing](withdrawal-growth-timing.md) — apply returns after annual withdrawals; classify new earnings as EAP growth.
+- [Advisor and client access](advisor-client-access.md) — advisors sign in; clients access their complete saved file through a revocable read-only link, without accounts.

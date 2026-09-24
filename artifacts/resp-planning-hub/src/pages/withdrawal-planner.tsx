@@ -1,6 +1,10 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useUpdateClient, getGetClientQueryKey, getListClientsQueryKey } from '@workspace/api-client-react';
+import { Link } from 'wouter';
 import { calculateWithdrawals, WithdrawalInputs } from '@/lib/withdrawal-calculator';
-import { parseTransferPayload, TransferPayload, TRANSFER_STORAGE_KEY } from '@/lib/planner-transfer';
+import { TransferPayload } from '@/lib/planner-transfer';
+import { useClientWorkspace } from '@/lib/client-workspace';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
@@ -55,6 +59,14 @@ const defaultInputs: WithdrawalInputs = {
 };
 
 export default function WithdrawalPlanner() {
+  const { selectedClientId, client, isLoading: clientLoading, error: clientError, transfer, setTransfer, getDraft, setDraft } = useClientWorkspace();
+  const queryClient = useQueryClient();
+  const saveMutation = useUpdateClient();
+  const loadedClientId = useRef<string | null>(null);
+  const [hydratedClientId, setHydratedClientId] = useState<string | null>(null);
+  const savedSnapshot = useRef('');
+  const latestInputs = useRef<WithdrawalInputs>(defaultInputs);
+  const [saveMessage, setSaveMessage] = useState('');
   const [inputs, setInputs] = useState<WithdrawalInputs>(defaultInputs);
   const [eapOverrideStr, setEapOverrideStr] = useState<string>('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -79,28 +91,36 @@ export default function WithdrawalPlanner() {
   };
 
   useEffect(() => {
-    const stored = localStorage.getItem(TRANSFER_STORAGE_KEY);
-    if (stored) {
-      const parsed = parseTransferPayload(stored);
-      if (parsed) {
-        applyTransferPayload(parsed);
-      }
-    }
-  }, []);
+    if (!client || client.id !== selectedClientId || loadedClientId.current === client.id) return;
+    loadedClientId.current = client.id;
+    const saved = client.withdrawalInputs;
+    const safe = saved && typeof saved.contributionAvailable === 'number' &&
+      typeof saved.grantsAvailable === 'number' && typeof saved.growthAvailable === 'number' &&
+      typeof saved.yearsOfStudy === 'number' && typeof saved.studyStartYear === 'number';
+    const normalized = safe ? { ...defaultInputs, ...saved } as WithdrawalInputs : defaultInputs;
+    savedSnapshot.current = JSON.stringify({ ...normalized, annualEapOverride: normalized.annualEapOverride ?? undefined });
+    const draft = getDraft(client.id, 'withdrawals') as WithdrawalInputs | null;
+    const restored = draft || normalized;
+    setInputs(restored);
+    setEapOverrideStr(typeof restored.annualEapOverride === 'number' ? String(restored.annualEapOverride) : '');
+    setImportedData(null);
+    setSaveMessage('');
+    if (transfer) applyTransferPayload(transfer);
+    setHydratedClientId(client.id);
+  }, [client, selectedClientId]);
 
   const loadSavingsPlannerValues = () => {
-    const parsed = parseTransferPayload(localStorage.getItem(TRANSFER_STORAGE_KEY));
-    if (!parsed) {
+    if (!transfer) {
       setRolloverMessage(
         'No current Savings Planner rollover is available. Open a beneficiary in the Savings Planner and choose its rollover action first.'
       );
       return;
     }
-    applyTransferPayload(parsed);
+    applyTransferPayload(transfer);
   };
 
   const clearImport = () => {
-    localStorage.removeItem(TRANSFER_STORAGE_KEY);
+    setTransfer(null);
     setImportedData(null);
     setInputs(defaultInputs);
   };
@@ -116,8 +136,31 @@ export default function WithdrawalPlanner() {
       annualEapOverride: !isNaN(parsedOverride) ? parsedOverride : undefined
     };
   }, [inputs, eapOverrideStr]);
+  latestInputs.current = activeInputs;
+  useEffect(() => {
+    if (selectedClientId && hydratedClientId === selectedClientId) {
+      setDraft(selectedClientId, 'withdrawals',
+        JSON.stringify(activeInputs) === savedSnapshot.current ? null : activeInputs);
+    }
+  }, [activeInputs, selectedClientId, hydratedClientId, setDraft]);
 
   const results = useMemo(() => calculateWithdrawals(activeInputs), [activeInputs]);
+  const saveWithdrawals = async () => {
+    if (!selectedClientId || client?.id !== selectedClientId) return;
+    try {
+      const snapshot = activeInputs;
+      await saveMutation.mutateAsync({ id: selectedClientId, data: { withdrawalInputs: { ...snapshot } } });
+      savedSnapshot.current = JSON.stringify(snapshot);
+      setDraft(selectedClientId, 'withdrawals', JSON.stringify(latestInputs.current) === savedSnapshot.current ? null : latestInputs.current);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetClientQueryKey(selectedClientId) }),
+        queryClient.invalidateQueries({ queryKey: getListClientsQueryKey() }),
+      ]);
+      setSaveMessage('Withdrawal plan saved to this client file.');
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? `Could not save: ${error.message}` : 'Could not save this plan.');
+    }
+  };
 
   const formatCurrency = (val: number) => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(val);
 
@@ -129,6 +172,14 @@ export default function WithdrawalPlanner() {
   }));
   
   const hasInitialPeriodWarning = results.projections.length > 0 && results.projections[0].exceedsInitialLimit;
+
+  if (!selectedClientId) return <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center space-y-4">
+    <h1 className="text-2xl font-bold">Select a client file</h1>
+    <p className="text-muted-foreground">Create or open a client to work on a private Withdrawal plan.</p>
+    <Link href="/clients"><Button>Open client files</Button></Link>
+  </div>;
+  if (clientError) return <div role="alert">Could not load this client file. <Link href="/clients" className="text-primary underline">Choose another client</Link>.</div>;
+  if (clientLoading || !client || client.id !== selectedClientId || loadedClientId.current !== client.id) return <p>Loading client plan…</p>;
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -160,6 +211,9 @@ export default function WithdrawalPlanner() {
           </section>
         </div>
         <div className="flex flex-col gap-2 sm:mt-1 print:hidden">
+          <Button onClick={saveWithdrawals} disabled={saveMutation.isPending} className="shrink-0">
+            {saveMutation.isPending ? 'Saving…' : `Save ${client.name}'s plan`}
+          </Button>
           <Button variant="outline" onClick={() => window.print()} className="shrink-0">
             <Printer className="mr-2 h-4 w-4" />
             Print / Save Client PDF
@@ -170,6 +224,7 @@ export default function WithdrawalPlanner() {
           </Button>
         </div>
       </header>
+      {saveMessage && <p role="status" className="print:hidden text-sm text-muted-foreground">{saveMessage}</p>}
 
       {rolloverMessage && (
         <Alert>

@@ -1,4 +1,7 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useUpdateClient, getGetClientQueryKey, getListClientsQueryKey } from '@workspace/api-client-react';
+import { Link } from 'wouter';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
 import { 
   AlertCircle, TrendingUp, Calculator as CalcIcon, Settings, ChevronDown, ChevronUp, Clock3, ShieldCheck, Scale,
@@ -11,7 +14,8 @@ import {
 } from '@/lib/household';
 import { CalculatorAssumptions } from '@/lib/calculator';
 import { useLocation } from 'wouter';
-import { createTransferPayload, TRANSFER_STORAGE_KEY } from '@/lib/planner-transfer';
+import { createTransferPayload } from '@/lib/planner-transfer';
+import { useClientWorkspace } from '@/lib/client-workspace';
 import {
   calculateCESGSchedule,
   CESGScheduleInput,
@@ -113,6 +117,14 @@ const scenarios: ScenarioDef[] = [
 ];
 
 export default function Planner() {
+  const { selectedClientId, client, isLoading: clientLoading, error: clientError, setTransfer, getDraft, setDraft } = useClientWorkspace();
+  const queryClient = useQueryClient();
+  const saveMutation = useUpdateClient();
+  const loadedClientId = useRef<string | null>(null);
+  const [hydratedClientId, setHydratedClientId] = useState<string | null>(null);
+  const savedSnapshot = useRef('');
+  const latestState = useRef<HouseholdState>(defaultHouseholdState);
+  const [saveMessage, setSaveMessage] = useState('');
   const [isLoaded, setIsLoaded] = useState(false);
   const [state, setState] = useState<HouseholdState>(defaultHouseholdState);
   const [activeAccountId, setActiveAccountId] = useState<string>('');
@@ -120,28 +132,45 @@ export default function Planner() {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('resp_household_v1');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const valid = validateHouseholdState(parsed);
-        setState(valid);
-        if (valid.accounts.length > 0) {
-          setActiveAccountId(valid.accounts[0].id);
-          setActiveBeneficiaryId(valid.accounts[0].beneficiaries[0].id);
-        }
-      }
-    } catch (e) {
-      console.error('Failed to parse household state', e);
-    }
+    if (!client || client.id !== selectedClientId || loadedClientId.current === client.id) return;
+    const valid = client.savingsState ? validateHouseholdState(client.savingsState) : defaultHouseholdState;
+    savedSnapshot.current = JSON.stringify(valid);
+    const draft = getDraft(client.id, 'savings') as HouseholdState | null;
+    const restored = draft ? validateHouseholdState(draft) : valid;
+    setState(restored);
+    setActiveAccountId(restored.accounts[0]?.id || '');
+    setActiveBeneficiaryId(restored.accounts[0]?.beneficiaries[0]?.id || '');
+    setSaveMessage('');
+    loadedClientId.current = client.id;
+    setHydratedClientId(client.id);
     setIsLoaded(true);
-  }, []);
+  }, [client, selectedClientId]);
 
+  latestState.current = state;
   useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem('resp_household_v1', JSON.stringify(state));
+    if (isLoaded && selectedClientId && hydratedClientId === selectedClientId) {
+      setDraft(selectedClientId, 'savings', JSON.stringify(state) === savedSnapshot.current ? null : state);
     }
-  }, [state, isLoaded]);
+  }, [state, isLoaded, selectedClientId, hydratedClientId, setDraft]);
+
+  const saveSavings = async (): Promise<boolean> => {
+    if (!selectedClientId || client?.id !== selectedClientId) return false;
+    try {
+      const snapshot = state;
+      await saveMutation.mutateAsync({ id: selectedClientId, data: { savingsState: snapshot.accounts.length ? { ...snapshot } : null } });
+      savedSnapshot.current = JSON.stringify(snapshot);
+      setDraft(selectedClientId, 'savings', JSON.stringify(latestState.current) === savedSnapshot.current ? null : latestState.current);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetClientQueryKey(selectedClientId) }),
+        queryClient.invalidateQueries({ queryKey: getListClientsQueryKey() }),
+      ]);
+      setSaveMessage('Savings plan saved to this client file.');
+      return true;
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? `Could not save: ${error.message}` : 'Could not save this plan.');
+      return false;
+    }
+  };
 
   const updateHousehold = (updater: (s: HouseholdState) => HouseholdState) => {
     setState(updater);
@@ -335,15 +364,16 @@ export default function Planner() {
 
   const [, setLocation] = useLocation();
 
-  const handleContinueToWithdrawals = () => {
+  const handleContinueToWithdrawals = async () => {
     if (!activeAccount || !activeBeneficiary || !activeBeneficiaryResult) return;
+    if (!(await saveSavings())) return;
     const payload = createTransferPayload(
       activeAccount.name,
       activeBeneficiary.name,
       activeBeneficiary,
       activeBeneficiaryResult
     );
-    localStorage.setItem(TRANSFER_STORAGE_KEY, JSON.stringify(payload));
+    setTransfer(payload);
     setLocation('/withdrawals');
   };
 
@@ -380,7 +410,13 @@ export default function Planner() {
     });
   }, [activeBeneficiary]);
 
-  if (!isLoaded) return null;
+  if (!selectedClientId) return <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center space-y-4">
+    <h1 className="text-2xl font-bold">Select a client file</h1>
+    <p className="text-muted-foreground">Create or open a client to work on a private Savings plan.</p>
+    <Link href="/clients"><Button>Open client files</Button></Link>
+  </div>;
+  if (clientError) return <div role="alert">Could not load this client file. <Link href="/clients" className="text-primary underline">Choose another client</Link>.</div>;
+  if (clientLoading || !client || client.id !== selectedClientId || !isLoaded) return <p>Loading client plan…</p>;
 
   if (state.accounts.length === 0) {
     return (
@@ -403,6 +439,10 @@ export default function Planner() {
               <Plus className="h-5 w-5 mr-2" /> Add Family RESP
             </Button>
           </div>
+          <Button variant="outline" onClick={saveSavings} disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? 'Saving…' : 'Save empty plan'}
+          </Button>
+          {saveMessage && <p role="status" className="text-sm text-muted-foreground">{saveMessage}</p>}
         </div>
       </div>
     );
@@ -422,6 +462,9 @@ export default function Planner() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 print:hidden">
+            <Button size="sm" onClick={saveSavings} disabled={saveMutation.isPending} className="shrink-0">
+              {saveMutation.isPending ? 'Saving…' : `Save ${client.name}'s plan`}
+            </Button>
             <Button variant="outline" size="sm" onClick={() => window.print()} className="shrink-0">
               <Printer className="h-4 w-4 mr-2" /> Print / Save Client PDF
             </Button>
@@ -430,6 +473,7 @@ export default function Planner() {
             </Button>
           </div>
         </div>
+        {saveMessage && <p role="status" className="print:hidden text-sm text-muted-foreground">{saveMessage}</p>}
         <div className="print-client-meta hidden">
           <span><strong>Account:</strong> {activeAccount.name}</span>
           <span><strong>Beneficiary:</strong> {activeBeneficiary.name}</span>
