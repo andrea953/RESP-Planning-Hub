@@ -4,7 +4,7 @@ import { parseTransferPayload, TransferPayload, TRANSFER_STORAGE_KEY } from '@/l
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend, Cell
 } from 'recharts';
-import { AlertCircle, Wallet, Settings, ChevronDown, ChevronUp, AlertTriangle, ExternalLink, RefreshCw, ArrowRightLeft } from 'lucide-react';
+import { AlertCircle, Wallet, Settings, ChevronDown, ChevronUp, AlertTriangle, ExternalLink, RefreshCw, ArrowRightLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -139,11 +139,36 @@ export default function WithdrawalPlanner() {
           <p className="text-lg text-muted-foreground max-w-3xl">
             Coordinate your RESP withdrawals to maximize tax efficiency, limit student tax burdens, and fully fund education costs.
           </p>
+          <div className="print-client-meta hidden">
+            <span>
+              <strong>Beneficiary:</strong>{' '}
+              {importedData?.sourceBeneficiaryName || 'Standalone plan'}
+            </span>
+            {importedData?.sourceAccountName && (
+              <span><strong>Account:</strong> {importedData.sourceAccountName}</span>
+            )}
+            <span><strong>Prepared:</strong> {new Intl.DateTimeFormat('en-CA', { dateStyle: 'long' }).format(new Date())}</span>
+          </div>
+          <section className="print-assumptions hidden" aria-label="Plan assumptions">
+            <h2>Plan assumptions</h2>
+            <div><span>RESP at start</span><strong>{formatCurrency(inputs.contributionAvailable + inputs.grantsAvailable + inputs.growthAvailable)}</strong></div>
+            <div><span>Study period</span><strong>{inputs.studyStartYear} · {inputs.yearsOfStudy} years</strong></div>
+            <div><span>Annual tuition</span><strong>{formatCurrency(inputs.annualTuitionCosts ?? inputs.annualEligibleCosts)}</strong></div>
+            <div><span>Annual room & board</span><strong>{formatCurrency(inputs.annualRoomBoardCosts ?? 0)}</strong></div>
+            <div><span>Return during withdrawals</span><strong>{inputs.annualReturnRate}%</strong></div>
+            <div><span>Study status</span><strong>{inputs.studyStatus === 'full-time' ? 'Full-time' : 'Part-time'}</strong></div>
+          </section>
         </div>
-        <Button onClick={loadSavingsPlannerValues} className="sm:mt-1 shrink-0">
-          <ArrowRightLeft className="mr-2 h-4 w-4" />
-          Roll over values from Savings Planner
-        </Button>
+        <div className="flex flex-col gap-2 sm:mt-1 print:hidden">
+          <Button variant="outline" onClick={() => window.print()} className="shrink-0">
+            <Printer className="mr-2 h-4 w-4" />
+            Print / Save Client PDF
+          </Button>
+          <Button onClick={loadSavingsPlannerValues} className="shrink-0">
+            <ArrowRightLeft className="mr-2 h-4 w-4" />
+            Roll over values from Savings Planner
+          </Button>
+        </div>
       </header>
 
       {rolloverMessage && (
@@ -168,7 +193,7 @@ export default function WithdrawalPlanner() {
         </div>
       )}
 
-      <section className="bg-card border rounded-2xl p-6 shadow-sm space-y-5">
+      <section className="bg-card border rounded-2xl p-6 shadow-sm space-y-5 print:hidden">
         <div className="flex gap-3">
           <div className="rounded-lg bg-primary/10 p-2.5 h-fit">
             <Wallet className="h-5 w-5 text-primary" />
@@ -217,7 +242,7 @@ export default function WithdrawalPlanner() {
         </div>
       </section>
 
-      <section className="bg-card border rounded-2xl p-6 shadow-sm space-y-5">
+      <section className="bg-card border rounded-2xl p-6 shadow-sm space-y-5 print:hidden">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">Eligible education spending</p>
           <h2 className="text-xl font-semibold text-foreground mt-1">What RESP money can help pay for</h2>
@@ -262,7 +287,7 @@ export default function WithdrawalPlanner() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         {/* Left Column: Inputs */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="lg:col-span-4 space-y-6 print:hidden">
           <div className="bg-card border rounded-2xl p-6 shadow-sm space-y-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold flex items-center gap-2 text-foreground">
@@ -400,7 +425,7 @@ export default function WithdrawalPlanner() {
         </div>
 
         {/* Right Column: Results & Charts */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="lg:col-span-8 space-y-6 print-results">
           
           {hasInitialPeriodWarning && (
             <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4 flex gap-3 animate-in fade-in duration-500">

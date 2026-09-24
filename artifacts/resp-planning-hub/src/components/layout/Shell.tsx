@@ -120,7 +120,7 @@ export function Shell({ children }: ShellProps) {
       <main className="print-content flex-1 flex flex-col overflow-y-auto w-full max-w-[1200px] mx-auto p-4 md:p-8 lg:p-12">
         <header className="print-document-header hidden" aria-hidden="true">
           <div className="flex items-center gap-4">
-            <img src="/modern-cents-logo.png" alt="" className="h-11 w-auto object-contain" />
+            <img src="/modern-cents-logo.png" alt="" className="print-brand-logo h-11 w-auto object-contain" />
             <div>
               <p className="text-lg font-bold text-foreground">RESP Planning Hub</p>
               <p className="text-sm text-muted-foreground">{currentPageTitle}</p>
@@ -130,7 +130,8 @@ export function Shell({ children }: ShellProps) {
         </header>
         {children}
         <footer className="print-document-footer hidden" aria-hidden="true">
-          Educational purposes only. This document is not personalized financial, tax, or legal advice. Confirm current tuition, grant, tax, and plan rules before acting.
+          <strong>Modern Cents · RESP Planning Hub</strong><br />
+          Educational use only. Not personalized financial, tax, or legal advice. Confirm current rules before acting.
         </footer>
       </main>
     </div>

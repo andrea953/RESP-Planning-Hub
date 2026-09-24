@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
 import { 
   AlertCircle, TrendingUp, Calculator as CalcIcon, Settings, ChevronDown, ChevronUp, Clock3, ShieldCheck, Scale,
-  User, Users, Plus, Trash2, Copy, AlertTriangle, RefreshCw, ChevronRight, Pencil
+  User, Users, Plus, Trash2, Copy, AlertTriangle, RefreshCw, ChevronRight, Pencil, Printer
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { 
@@ -421,10 +421,30 @@ export default function Planner() {
               Model your family's RESP scenarios, track lifetime limits, and project your education funding gap.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={resetHousehold} className="shrink-0">
-            <RefreshCw className="h-4 w-4 mr-2" /> Reset Household
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2 print:hidden">
+            <Button variant="outline" size="sm" onClick={() => window.print()} className="shrink-0">
+              <Printer className="h-4 w-4 mr-2" /> Print / Save Client PDF
+            </Button>
+            <Button variant="outline" size="sm" onClick={resetHousehold} className="shrink-0">
+              <RefreshCw className="h-4 w-4 mr-2" /> Reset Household
+            </Button>
+          </div>
         </div>
+        <div className="print-client-meta hidden">
+          <span><strong>Account:</strong> {activeAccount.name}</span>
+          <span><strong>Beneficiary:</strong> {activeBeneficiary.name}</span>
+          <span><strong>Prepared:</strong> {new Intl.DateTimeFormat('en-CA', { dateStyle: 'long' }).format(new Date())}</span>
+        </div>
+        <section className="print-assumptions hidden" aria-label="Plan assumptions">
+          <h2>Plan assumptions</h2>
+          <div><span>Current age</span><strong>{activeBeneficiary.childAge}</strong></div>
+          <div><span>Education starts</span><strong>Age {activeBeneficiary.educationStartAge}</strong></div>
+          <div><span>Current balance</span><strong>{formatCurrency(activeBeneficiary.currentBalance)}</strong></div>
+          <div>
+            <span>Planned contribution</span>
+            <strong>{formatCurrency(activeBeneficiary.contributionAmount)} {activeBeneficiary.contributionFrequency}</strong>
+          </div>
+        </section>
       </header>
 
       {/* Household & Account Summaries */}
@@ -543,7 +563,7 @@ export default function Planner() {
       )}
 
       {/* Account & Beneficiary Navigation */}
-      <section className="bg-card border rounded-2xl p-4 shadow-sm space-y-4 sticky top-0 z-10">
+      <section className="bg-card border rounded-2xl p-4 shadow-sm space-y-4 sticky top-0 z-10 print:hidden">
         <div className="flex flex-wrap items-center gap-2 border-b pb-4">
           <span className="text-sm font-medium text-muted-foreground mr-2">Accounts:</span>
           {state.accounts.map(acc => (
