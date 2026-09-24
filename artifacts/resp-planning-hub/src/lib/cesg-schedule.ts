@@ -35,9 +35,20 @@ export interface CESGScheduleResult {
   summary: CESGSummary;
 }
 
+export interface PastMaximumAllocationEstimate {
+  contributionYears: number;
+  grantEligibleYears: number;
+  pastContributionEstimate: number;
+  pastBasicCESGEstimate: number;
+  lifetimeContributionsToDate: number;
+  recordedBasicCESGToDate: number;
+}
+
 const LIFETIME_CESG_LIMIT = 7200;
 const LIFETIME_CONTRIB_LIMIT = 50000;
 const PROGRAM_START_YEAR = 1998;
+const ANNUAL_MAX_CONTRIBUTION_FOR_BASIC_CESG = 2500;
+const ANNUAL_MAX_BASIC_CESG = 500;
 
 function parseCalendarYear(value: string): number | null {
   const match = /^(\d{4})-\d{2}-\d{2}$/.exec(value);
@@ -46,6 +57,59 @@ function parseCalendarYear(value: string): number | null {
   const year = Number(match[1]);
   const date = new Date(`${value}T12:00:00`);
   return Number.isNaN(date.getTime()) ? null : year;
+}
+
+export function estimatePastMaximumAllocation(input: {
+  birthDate: string;
+  residencyStartDate?: string;
+  currentYearContributions?: number;
+  currentYearBasicCESG?: number;
+  currentYear?: number;
+}): PastMaximumAllocationEstimate | null {
+  const birthYear = parseCalendarYear(input.birthDate);
+  if (birthYear === null) return null;
+
+  const residencyStartYear = input.residencyStartDate
+    ? parseCalendarYear(input.residencyStartDate)
+    : birthYear;
+  if (residencyStartYear === null) return null;
+
+  const currentYear = input.currentYear ?? new Date().getFullYear();
+  const lastPastYear = currentYear - 1;
+  const contributionYears = Math.max(0, lastPastYear - birthYear + 1);
+  const firstGrantEligibleYear = Math.max(
+    birthYear,
+    residencyStartYear,
+    PROGRAM_START_YEAR
+  );
+  const lastGrantEligibleYear = Math.min(lastPastYear, birthYear + 17);
+  const grantEligibleYears = Math.max(
+    0,
+    lastGrantEligibleYear - firstGrantEligibleYear + 1
+  );
+  const pastContributionEstimate = Math.min(
+    LIFETIME_CONTRIB_LIMIT,
+    contributionYears * ANNUAL_MAX_CONTRIBUTION_FOR_BASIC_CESG
+  );
+  const pastBasicCESGEstimate = Math.min(
+    LIFETIME_CESG_LIMIT,
+    grantEligibleYears * ANNUAL_MAX_BASIC_CESG
+  );
+
+  return {
+    contributionYears,
+    grantEligibleYears,
+    pastContributionEstimate,
+    pastBasicCESGEstimate,
+    lifetimeContributionsToDate: Math.min(
+      LIFETIME_CONTRIB_LIMIT,
+      pastContributionEstimate + Math.max(0, input.currentYearContributions || 0)
+    ),
+    recordedBasicCESGToDate: Math.min(
+      LIFETIME_CESG_LIMIT,
+      pastBasicCESGEstimate + Math.max(0, input.currentYearBasicCESG || 0)
+    )
+  };
 }
 
 export function calculateCESGSchedule(input: CESGScheduleInput): CESGScheduleResult {

@@ -1,5 +1,67 @@
 import { describe, it, expect } from 'vitest';
-import { calculateCESGSchedule, CESGScheduleInput } from './cesg-schedule';
+import {
+  calculateCESGSchedule,
+  CESGScheduleInput,
+  estimatePastMaximumAllocation
+} from './cesg-schedule';
+
+describe('estimatePastMaximumAllocation', () => {
+  it('estimates prior contributions and residency-eligible grants, including current-year entries', () => {
+    const estimate = estimatePastMaximumAllocation({
+      birthDate: '2020-07-13',
+      residencyStartDate: '2024-01-01',
+      currentYearContributions: 1000,
+      currentYearBasicCESG: 200,
+      currentYear: 2026
+    });
+
+    expect(estimate).toEqual({
+      contributionYears: 6,
+      grantEligibleYears: 2,
+      pastContributionEstimate: 15000,
+      pastBasicCESGEstimate: 1000,
+      lifetimeContributionsToDate: 16000,
+      recordedBasicCESGToDate: 1200
+    });
+  });
+
+  it('does not count the current year as past grant or contribution history', () => {
+    const estimate = estimatePastMaximumAllocation({
+      birthDate: '2020-07-13',
+      residencyStartDate: '2026-01-01',
+      currentYear: 2026
+    });
+
+    expect(estimate?.contributionYears).toBe(6);
+    expect(estimate?.grantEligibleYears).toBe(0);
+    expect(estimate?.pastContributionEstimate).toBe(15000);
+    expect(estimate?.pastBasicCESGEstimate).toBe(0);
+  });
+
+  it('respects the lifetime contribution and Basic CESG caps', () => {
+    const estimate = estimatePastMaximumAllocation({
+      birthDate: '2004-01-01',
+      currentYearContributions: 2500,
+      currentYearBasicCESG: 500,
+      currentYear: 2026
+    });
+
+    expect(estimate?.lifetimeContributionsToDate).toBe(50000);
+    expect(estimate?.recordedBasicCESGToDate).toBe(7200);
+  });
+
+  it('returns null when the birth or residency date is invalid', () => {
+    expect(estimatePastMaximumAllocation({
+      birthDate: 'not-a-date',
+      currentYear: 2026
+    })).toBeNull();
+    expect(estimatePastMaximumAllocation({
+      birthDate: '2020-01-01',
+      residencyStartDate: 'not-a-date',
+      currentYear: 2026
+    })).toBeNull();
+  });
+});
 
 describe('calculateCESGSchedule', () => {
   const currentYear = new Date().getFullYear();

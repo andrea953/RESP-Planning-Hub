@@ -12,7 +12,11 @@ import {
 import { CalculatorAssumptions } from '@/lib/calculator';
 import { useLocation } from 'wouter';
 import { createTransferPayload, TRANSFER_STORAGE_KEY } from '@/lib/planner-transfer';
-import { calculateCESGSchedule, CESGScheduleInput } from '@/lib/cesg-schedule';
+import {
+  calculateCESGSchedule,
+  CESGScheduleInput,
+  estimatePastMaximumAllocation
+} from '@/lib/cesg-schedule';
 
 // Formatted input wrapper to avoid missing UI components
 function Label({ children, htmlFor, className }: { children: React.ReactNode; htmlFor?: string; className?: string }) {
@@ -213,6 +217,24 @@ export default function Planner() {
       }
       return next;
     });
+  };
+
+  const allocatePastMaximums = () => {
+    if (!activeBeneficiary?.birthDate) return;
+    const estimate = estimatePastMaximumAllocation({
+      birthDate: activeBeneficiary.birthDate,
+      residencyStartDate: activeBeneficiary.residencyStartDate || undefined,
+      currentYearContributions: activeBeneficiary.currentYearContributions,
+      currentYearBasicCESG: activeBeneficiary.currentYearBasicCESG
+    });
+    if (!estimate) return;
+
+    updateBeneficiary(beneficiary => ({
+      ...beneficiary,
+      priorContributions: estimate.lifetimeContributionsToDate,
+      basicCESGToDate: estimate.recordedBasicCESGToDate,
+      priorCESG: estimate.recordedBasicCESGToDate
+    }));
   };
 
   const handleFreqChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -908,6 +930,25 @@ export default function Planner() {
               {showAdvanced && (
                 <div className="mt-4 p-4 bg-muted/30 rounded-lg space-y-4 border border-border animate-in slide-in-from-top-2">
                   <div className="text-xs text-muted-foreground italic bg-muted/50 p-2 rounded border border-border">Note: Invalid negative values are treated as zero for estimates.</div>
+                  <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-auto min-h-9 whitespace-normal text-left"
+                      onClick={allocatePastMaximums}
+                      disabled={!activeBeneficiary.birthDate}
+                    >
+                      Allocate past contributions based on an annual maximum
+                    </Button>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Estimates past years at $2,500 of contributions and $500 of Basic CESG per year.
+                      Contribution years start with the birth year; grant years start from the later of
+                      birth, Canadian residency, or the CESG program start. Current-year amounts already
+                      entered are included. Applying this estimate replaces both lifetime totals below;
+                      confirm actual amounts with your RESP promoter.
+                    </p>
+                  </div>
                   <div className="grid grid-cols-2 gap-4 border-b pb-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="priorContributions" className="text-xs">Lifetime contributions to date ($)</Label>
