@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 export const ListClientsResponseItem = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "savingsState": zod.record(zod.string(), zod.unknown()).nullable(),
   "withdrawalInputs": zod.record(zod.string(), zod.unknown()).nullable(),
@@ -29,7 +29,7 @@ export const CreateClientBody = zod.object({
 })
 
 export const CreateClientResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "savingsState": zod.record(zod.string(), zod.unknown()).nullable(),
   "withdrawalInputs": zod.record(zod.string(), zod.unknown()).nullable(),
@@ -40,11 +40,11 @@ export const CreateClientResponse = zod.object({
 
 
 export const GetClientParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const GetClientResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "savingsState": zod.record(zod.string(), zod.unknown()).nullable(),
   "withdrawalInputs": zod.record(zod.string(), zod.unknown()).nullable(),
@@ -55,7 +55,7 @@ export const GetClientResponse = zod.object({
 
 
 export const UpdateClientParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const updateClientBodyNameMax = 120;
@@ -69,7 +69,7 @@ export const UpdateClientBody = zod.object({
 })
 
 export const UpdateClientResponse = zod.object({
-  "id": zod.string().uuid(),
+  "id": zod.uuid(),
   "name": zod.string(),
   "savingsState": zod.record(zod.string(), zod.unknown()).nullable(),
   "withdrawalInputs": zod.record(zod.string(), zod.unknown()).nullable(),
@@ -80,14 +80,14 @@ export const UpdateClientResponse = zod.object({
 
 
 export const DeleteClientParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const DeleteClientResponse = zod.void()
 
 
 export const CreateClientShareParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const CreateClientShareResponse = zod.object({
@@ -96,7 +96,7 @@ export const CreateClientShareResponse = zod.object({
 
 
 export const RevokeClientShareParams = zod.object({
-  "id": zod.coerce.string().uuid()
+  "id": zod.uuid()
 })
 
 export const RevokeClientShareResponse = zod.void()
