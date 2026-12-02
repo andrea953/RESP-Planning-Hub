@@ -1,12 +1,12 @@
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+import { Link, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Shell } from '@/components/layout/Shell';
-import { AuthProvider, AppSignIn, AppSignUp, isClerkEnabled, useAppAuth } from '@/lib/auth';
+import { AuthProvider, AppSignIn, AppSignUp, useAppAuth } from '@/lib/auth';
 import { ClientWorkspaceProvider } from '@/lib/client-workspace';
 import NotFound from '@/pages/not-found';
 import Dashboard from '@/pages/dashboard';
@@ -35,14 +35,12 @@ function Protected({ children }: { children: ReactNode }) {
   if (!isLoaded) return <Shell><p>Loading workspace…</p></Shell>;
   if (!isSignedIn) return <Shell><div className="mx-auto max-w-lg rounded-2xl border bg-card p-8 text-center space-y-4">
     <h1 className="text-2xl font-bold">Advisor sign-in required</h1>
-    <p className="text-muted-foreground">Sign in to open your private client files and saved planners.</p>
-    <Link href="/sign-in"><Button>Sign in</Button></Link>
+    <p className="text-muted-foreground">Sign in with Google to open your private client files and saved planners.</p>
+    <Link href="/sign-in"><Button>Sign in with Google</Button></Link>
   </div></Shell>;
   return <Shell>{children}</Shell>;
 }
 function HomeRoute() {
-  const { isLoaded, isSignedIn } = useAppAuth();
-  if (isClerkEnabled && isLoaded && isSignedIn) return <Redirect to="/clients" />;
   return <Shell><Dashboard /></Shell>;
 }
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {

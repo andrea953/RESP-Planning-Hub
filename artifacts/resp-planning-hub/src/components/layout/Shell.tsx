@@ -30,7 +30,7 @@ const navItems = [
 ];
 
 export function Shell({ children }: ShellProps) {
-  const { isSignedIn } = useAppAuth();
+  const { isSignedIn, user } = useAppAuth();
   const { client, hasUnsavedChanges } = useClientWorkspace();
   const [location] = useLocation();
   const visibleNav = navItems.filter(item => isSignedIn || item.href !== '/clients');
@@ -119,8 +119,16 @@ export function Shell({ children }: ShellProps) {
             Unsaved plan edits are held in this tab. Return to each plan and save before signing out or closing the tab.
           </p>}
           {client && <p className="mb-4 rounded-lg bg-primary/10 p-3 text-sm font-medium text-primary break-words">Open file: {client.name}</p>}
-          {isSignedIn ? <div className="mb-4 flex items-center gap-3"><AppUserButton /><span className="text-sm">Advisor account</span></div> :
-            <Link href="/sign-in"><Button className="mb-4 w-full">Advisor sign in</Button></Link>}
+          {isSignedIn ? (
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground truncate" title={user?.email || 'Advisor account'}>
+                {user?.displayName || user?.email || 'Advisor account'}
+              </span>
+              <AppUserButton />
+            </div>
+          ) : (
+            <Link href="/sign-in"><Button className="mb-4 w-full">Advisor sign in</Button></Link>
+          )}
           <Button variant="outline" className="w-full mb-5 gap-2" onClick={printCurrentPage}>
             <Printer className="h-4 w-4" />
             Print / Save PDF
