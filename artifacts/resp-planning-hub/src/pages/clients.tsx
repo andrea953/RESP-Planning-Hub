@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAppAuth } from '@/lib/auth';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useClientWorkspace } from '@/lib/client-workspace';
 
 export default function Clients() {
-  const { userId } = useAuth();
+  const { userId } = useAppAuth();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
   const { selectedClientId, selectClient } = useClientWorkspace();

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAppAuth } from '@/lib/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGetClient, getGetClientQueryKey, type ClientPlan } from '@workspace/api-client-react';
 import type { TransferPayload } from './planner-transfer';
@@ -25,7 +25,7 @@ type Workspace = {
 const WorkspaceContext = createContext<Workspace | null>(null);
 
 export function ClientWorkspaceProvider({ children }: { children: ReactNode }) {
-  const { userId } = useAuth();
+  const { userId } = useAppAuth();
   const queryClient = useQueryClient();
   const previousUser = useRef<string | null | undefined>(undefined);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
