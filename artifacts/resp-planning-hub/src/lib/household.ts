@@ -1,4 +1,11 @@
 import { CalculatorAssumptions, calculateRESP, CalculatorResult } from './calculator';
+import {
+  getEffectiveHistoryTotals,
+  normalizeContributionHistory,
+  normalizeHistoryOpening,
+  type ContributionHistoryEntry,
+  type ContributionHistoryOpening,
+} from './contribution-history';
 
 export type AccountType = 'Individual' | 'Family';
 
@@ -14,6 +21,8 @@ export interface BeneficiaryAllocation extends CalculatorAssumptions {
   currentYearBasicCESG?: number;
   lastContributionDate?: string;
   lastGrantDate?: string;
+  contributionHistory?: ContributionHistoryEntry[];
+  historyOpening?: ContributionHistoryOpening;
 }
 
 export interface RESPAccount {
@@ -103,10 +112,11 @@ export function allocateFamilyBalance(
 ): FamilyBalanceAllocation[] {
   const safeBalance = Math.max(0, pooledBalance || 0);
   const weights = beneficiaries.map((beneficiary) => {
-    const attributedContributions = Math.max(0, beneficiary.priorContributions || 0);
+    const effective = getEffectiveBeneficiary(beneficiary);
+    const attributedContributions = Math.max(0, effective.priorContributions || 0);
     const attributedGrants = Math.max(
       0,
-      beneficiary.basicCESGToDate ?? beneficiary.priorCESG ?? 0
+      effective.basicCESGToDate ?? effective.priorCESG ?? 0
     );
 
     return {
@@ -126,6 +136,28 @@ export function allocateFamilyBalance(
         ? safeBalance * (item.allocationWeight / totalWeight)
         : safeBalance / beneficiaries.length
   }));
+}
+
+export function getEffectiveBeneficiary(beneficiary: BeneficiaryAllocation): BeneficiaryAllocation {
+  const entries = normalizeContributionHistory(beneficiary.contributionHistory);
+  const opening = normalizeHistoryOpening(beneficiary.historyOpening);
+  const totals = getEffectiveHistoryTotals(beneficiary, opening, entries);
+  const lastOfKind = (kind: ContributionHistoryEntry['kind'], legacyDate?: string) =>
+    [entries.find((entry) => entry.kind === kind)?.date, legacyDate]
+      .filter((date): date is string => Boolean(date))
+      .sort((left, right) => right.localeCompare(left))[0] ?? '';
+  return {
+    ...beneficiary,
+    priorContributions: totals.lifetimeContributions,
+    basicCESGToDate: totals.basicCESGToDate,
+    priorCESG: totals.basicCESGToDate,
+    currentYearContributions: totals.currentYearContributions,
+    currentYearBasicCESG: totals.currentYearBasicCESG,
+    lastContributionDate: lastOfKind('contribution', beneficiary.lastContributionDate),
+    lastGrantDate: lastOfKind('basic_cesg', beneficiary.lastGrantDate),
+    contributionHistory: entries,
+    ...(opening ? { historyOpening: opening } : {}),
+  };
 }
 
 export function calculateHousehold(state: HouseholdState): HouseholdResult {
@@ -148,7 +180,8 @@ export function calculateHousehold(state: HouseholdState): HouseholdResult {
 
     const beneficiaryResults: Record<string, CalculatorResult> = {};
 
-    for (const ben of account.beneficiaries) {
+    for (const sourceBeneficiary of account.beneficiaries) {
+      const ben = getEffectiveBeneficiary(sourceBeneficiary);
       const res = calculateRESP(ben);
       beneficiaryResults[ben.id] = res;
 
@@ -224,7 +257,9 @@ export function validateHouseholdState(state: any): HouseholdState {
         ...ben, // overwrite defaults with saved values
         id: ben.id || generateId(),
         name: ben.name || 'Child',
-        residencyStartDate: ben.residencyStartDate || ben.birthDate || defaultBeneficiary.birthDate
+        residencyStartDate: ben.residencyStartDate || ben.birthDate || defaultBeneficiary.birthDate,
+        contributionHistory: normalizeContributionHistory(ben.contributionHistory),
+        historyOpening: normalizeHistoryOpening(ben.historyOpening)
       };
       if (
         ben.currentAnnualTuition === undefined &&

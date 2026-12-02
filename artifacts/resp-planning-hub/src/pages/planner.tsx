@@ -10,7 +10,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { 
   HouseholdState, defaultHouseholdState, validateHouseholdState, generateId, 
-  calculateHousehold, allocateFamilyBalance, defaultBeneficiary, BeneficiaryAllocation, AccountType 
+  calculateHousehold, allocateFamilyBalance, defaultBeneficiary, BeneficiaryAllocation, AccountType,
+  getEffectiveBeneficiary,
 } from '@/lib/household';
 import { CalculatorAssumptions } from '@/lib/calculator';
 import { useLocation } from 'wouter';
@@ -21,6 +22,7 @@ import {
   CESGScheduleInput,
   estimatePastMaximumAllocation
 } from '@/lib/cesg-schedule';
+import { ContributionHistoryPanel } from '@/components/planner/ContributionHistoryPanel';
 
 // Formatted input wrapper to avoid missing UI components
 function Label({ children, htmlFor, className }: { children: React.ReactNode; htmlFor?: string; className?: string }) {
@@ -177,7 +179,11 @@ export default function Planner() {
   };
 
   const activeAccount = state.accounts.find(a => a.id === activeAccountId) || state.accounts[0];
-  const activeBeneficiary = activeAccount?.beneficiaries.find(b => b.id === activeBeneficiaryId) || activeAccount?.beneficiaries[0];
+  const rawActiveBeneficiary = activeAccount?.beneficiaries.find(b => b.id === activeBeneficiaryId) || activeAccount?.beneficiaries[0];
+  const activeBeneficiary = useMemo(
+    () => rawActiveBeneficiary ? getEffectiveBeneficiary(rawActiveBeneficiary) : undefined,
+    [rawActiveBeneficiary]
+  );
 
   const updateBeneficiary = (updater: (b: BeneficiaryAllocation) => BeneficiaryAllocation) => {
     if (!activeAccount || !activeBeneficiary) return;
@@ -994,6 +1000,9 @@ export default function Planner() {
               {showAdvanced && (
                 <div className="mt-4 p-4 bg-muted/30 rounded-lg space-y-4 border border-border animate-in slide-in-from-top-2">
                   <div className="text-xs text-muted-foreground italic bg-muted/50 p-2 rounded border border-border">Note: Invalid negative values are treated as zero for estimates.</div>
+                  {activeBeneficiary.historyOpening && <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
+                    History tracking is active. Lifetime and current-year totals below are calculated from the opening totals and dated entries in Contribution History; edit opening amounts there.
+                  </p>}
                   <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
                     <Button
                       type="button"
@@ -1001,7 +1010,7 @@ export default function Planner() {
                       size="sm"
                       className="h-auto min-h-9 whitespace-normal text-left"
                       onClick={allocatePastMaximums}
-                      disabled={!activeBeneficiary.birthDate}
+      disabled={!activeBeneficiary.birthDate || Boolean(activeBeneficiary.historyOpening)}
                     >
                       Allocate past contributions based on an annual maximum
                     </Button>
@@ -1016,11 +1025,11 @@ export default function Planner() {
                   <div className="grid grid-cols-2 gap-4 border-b pb-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="priorContributions" className="text-xs">Lifetime contributions to date ($)</Label>
-                      <Input id="priorContributions" type="number" min="0" value={activeBeneficiary.priorContributions} onChange={handleNumChange('priorContributions')} />
+                      <Input id="priorContributions" type="number" min="0" value={activeBeneficiary.priorContributions} disabled={Boolean(activeBeneficiary.historyOpening)} onChange={handleNumChange('priorContributions')} />
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="basicCESGToDate" className="text-xs">Recorded basic CESG to date ($)</Label>
-                      <Input id="basicCESGToDate" type="number" min="0" value={activeBeneficiary.basicCESGToDate ?? activeBeneficiary.priorCESG} onChange={(e) => {
+                      <Input id="basicCESGToDate" type="number" min="0" value={activeBeneficiary.basicCESGToDate ?? activeBeneficiary.priorCESG} disabled={Boolean(activeBeneficiary.historyOpening)} onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;
                         updateBeneficiary(b => ({ ...b, basicCESGToDate: val, priorCESG: val }));
                       }} />
@@ -1029,23 +1038,23 @@ export default function Planner() {
                   <div className="grid grid-cols-2 gap-4 border-b pb-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="currentYearContributions" className="text-xs">Current-year contributions ($)</Label>
-                      <Input id="currentYearContributions" type="number" min="0" value={activeBeneficiary.currentYearContributions} onChange={handleNumChange('currentYearContributions')} />
+                      <Input id="currentYearContributions" type="number" min="0" value={activeBeneficiary.currentYearContributions} disabled={Boolean(activeBeneficiary.historyOpening)} onChange={handleNumChange('currentYearContributions')} />
                       <p className="text-[10px] text-muted-foreground leading-tight">Must already be included in lifetime contributions to date.</p>
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="currentYearBasicCESG" className="text-xs">Current-year basic CESG ($)</Label>
-                      <Input id="currentYearBasicCESG" type="number" min="0" value={activeBeneficiary.currentYearBasicCESG} onChange={handleNumChange('currentYearBasicCESG')} />
+                      <Input id="currentYearBasicCESG" type="number" min="0" value={activeBeneficiary.currentYearBasicCESG} disabled={Boolean(activeBeneficiary.historyOpening)} onChange={handleNumChange('currentYearBasicCESG')} />
                       <p className="text-[10px] text-muted-foreground leading-tight">Must already be included in recorded basic CESG to date.</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4 border-b pb-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="lastContributionDate" className="text-xs">Last contribution date</Label>
-                      <Input id="lastContributionDate" type="date" value={activeBeneficiary.lastContributionDate} onChange={handleStringChange('lastContributionDate')} />
+                      <Input id="lastContributionDate" type="date" value={activeBeneficiary.lastContributionDate} disabled={Boolean(activeBeneficiary.historyOpening)} onChange={handleStringChange('lastContributionDate')} />
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="lastGrantDate" className="text-xs">Last grant deposit date</Label>
-                      <Input id="lastGrantDate" type="date" value={activeBeneficiary.lastGrantDate} onChange={handleStringChange('lastGrantDate')} />
+                      <Input id="lastGrantDate" type="date" value={activeBeneficiary.lastGrantDate} disabled={Boolean(activeBeneficiary.historyOpening)} onChange={handleStringChange('lastGrantDate')} />
                     </div>
                   </div>
                   <div className="space-y-1.5">
@@ -1247,6 +1256,12 @@ export default function Planner() {
 
         </div>
       </div>
+
+      {rawActiveBeneficiary && <ContributionHistoryPanel
+        beneficiary={rawActiveBeneficiary}
+        onChange={(updates) => updateBeneficiary((beneficiary) => ({ ...beneficiary, ...updates }))}
+        formatCurrency={formatCurrency}
+      />}
 
       {/* CESG Schedule Section */}
       {cesgSchedule && (

@@ -3,7 +3,7 @@ import { useParams } from 'wouter';
 import { useGetSharedClient, getGetSharedClientQueryKey } from '@workspace/api-client-react';
 import { Printer, LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { validateHouseholdState, calculateHousehold } from '@/lib/household';
+import { validateHouseholdState, calculateHousehold, getEffectiveBeneficiary } from '@/lib/household';
 import { calculateWithdrawals, type WithdrawalInputs } from '@/lib/withdrawal-calculator';
 
 const money = (value: number) => new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(value);
@@ -76,7 +76,8 @@ export default function SharedClient() {
           {savings.accounts.map(account => <article key={account.id} className="rounded-xl border bg-card p-5 space-y-5">
             <div><h3 className="text-lg font-semibold">{account.name}</h3><p className="text-xs text-muted-foreground">{account.type} RESP · {account.beneficiaries.length} beneficiar{account.beneficiaries.length === 1 ? 'y' : 'ies'}</p></div>
             {account.pooledCurrentBalance !== undefined && account.type === 'Family' && <p className="text-sm">Pooled current balance: <strong>{money(account.pooledCurrentBalance)}</strong></p>}
-            {account.beneficiaries.map(beneficiary => {
+            {account.beneficiaries.map(sourceBeneficiary => {
+              const beneficiary = getEffectiveBeneficiary(sourceBeneficiary);
               const result = savingsResults.accountResults[account.id]?.beneficiaryResults[beneficiary.id];
               return <section key={beneficiary.id} className="space-y-4 border-t pt-5">
                 <h4 className="font-semibold">{beneficiary.name}</h4>
@@ -86,7 +87,23 @@ export default function SharedClient() {
                   <p><span className="block text-xs text-muted-foreground">CESG</span><strong>{money(result.totalCESG)}</strong></p>
                   <p><span className="block text-xs text-muted-foreground">Education cost</span><strong>{money(result.totalInflatedCost)}</strong></p>
                 </div>}
-                <div><h5 className="mb-2 text-sm font-semibold">Saved assumptions</h5><DetailList data={beneficiary as unknown as Record<string, unknown>} omit={['id', 'name']} /></div>
+                {beneficiary.historyOpening && <section className="rounded-lg bg-muted/30 p-3 space-y-3">
+                  <h5 className="text-sm font-semibold">Contribution history</h5>
+                  <DetailList data={{
+                    lifetimeContributions: beneficiary.priorContributions,
+                    basicCESGToDate: beneficiary.basicCESGToDate,
+                    currentYearContributions: beneficiary.currentYearContributions,
+                    currentYearBasicCESG: beneficiary.currentYearBasicCESG,
+                  }} />
+                  {beneficiary.contributionHistory?.length ? <ul className="space-y-2">
+                    {beneficiary.contributionHistory.map(entry => <li key={entry.id} className="flex flex-wrap justify-between gap-2 border-b pb-2 text-sm">
+                      <span>{entry.date} · {entry.kind === 'contribution' ? 'Contribution' : 'Basic CESG deposit'}</span>
+                      <strong>{money(entry.amount)}</strong>
+                    </li>)}
+                  </ul> : <p className="text-xs text-muted-foreground">No dated transactions have been entered.</p>}
+                  <p className="text-xs text-muted-foreground">Opening amounts are untimestamped totals carried forward from before history tracking began.</p>
+                </section>}
+                <div><h5 className="mb-2 text-sm font-semibold">Saved assumptions</h5><DetailList data={beneficiary as unknown as Record<string, unknown>} omit={['id', 'name', 'contributionHistory', 'historyOpening']} /></div>
                 {result && <div className="overflow-x-auto">
                   <h5 className="mb-2 text-sm font-semibold">Year-by-year savings projection</h5>
                   <table className="w-full text-sm"><thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-2">Year</th><th className="p-2">Age</th><th className="p-2">Contribution</th><th className="p-2">CESG</th><th className="p-2">Growth</th><th className="p-2">End balance</th></tr></thead>
