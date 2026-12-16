@@ -1,5 +1,8 @@
 {
   "name": "RESP Planning Hub",
   "description": "A calm, trustworthy, and clear interactive savings and withdrawal planner to project your RESP growth, compare provincial tuition, and manage client education plans.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
